@@ -269,6 +269,18 @@ extracted `pack()` through the compiled `.ksy` — all fields matched byte-for-b
 the fixed-width name strings, where Kaitai (correctly) keeps the trailing NUL padding that
 ACDLC strips at the application layer.
 
+### `games/accf_save.ksy` — new
+
+Animal Crossing: City Folk's whole save once the data.bin wrapping is removed (0x40F340 bytes,
+`rvforest.dat`): players (wallet, bank, pockets, patterns, letters, catalog, looks), the 10
+villagers plus the 10 records NPC_Tool calls "frozen" slots, acres, the 80x80 town items,
+buried bits, grass wear, houses, buildings, signs, Nook's, the stalk market, the dressers and
+the 256 DLC slots, with the five CRC-32 ranges and seeds in the doc. Offsets are the ones
+ACToolkit for the Wii edits saves with; the villager record was cross-checked against DsPet's
+NPC_Tool 0.4b, decompiled (birthday, the second name array, current shirt / wallpaper /
+flooring, gift slots, state byte). Parsed against a real US save from 2009: names,
+catchphrases, birthdays and personalities of all nine residents come out right.
+
 ### `nw4r/rwav.ksy`, `nw4c/bxwav.ksy` — new, and they found three bugs
 
 The NintendoWare single-sample wave containers, across all three console
