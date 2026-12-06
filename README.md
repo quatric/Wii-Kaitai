@@ -1,108 +1,54 @@
 # Wii-Kaitai
 
-[Kaitai Struct](https://kaitai.io/) definitions for Wii file formats — the WiiConnect24
-channels, system files, a few games, and the Mobiclip video containers.
+[Kaitai Struct](https://kaitai.io/) definitions for Wii file formats and the formats around
+them: WiiConnect24 channels, system files, game archives and containers, NintendoWare
+(NW4R / NW4C / NW4F), Mobiclip and other video, DS, 3DS, Wii U and Switch containers, and
+common compression wrappers. **1068 definitions**, all of which compile with
+kaitai-struct-compiler 0.11.
 
-This merges two collections that had drifted apart:
+It started as a merge of two collections that had drifted apart:
 
 * [RiiConnect24/Kaitai-Files](https://github.com/RiiConnect24/Kaitai-Files) — the broader
   system and channel coverage
 * [WiiLink24/Kaitais](https://github.com/WiiLink24/Kaitais) — v3 channel variants, Terebi
   no Tomo, WC24 mail, Wii Fit Plus
 
-95 definitions.
+and has since grown with the file formats handled by
+[quatric/nintoolbox](https://github.com/quatric/nintoolbox), plus corrections checked against
+the retail channel parsers.
 
-> Note: 25 of the older definitions no longer compile under
-> kaitai-struct-compiler 0.11, which rejects a `doc:` key inside `meta:` that
-> earlier versions accepted. The rejection is about where the key sits, not
-> about the layouts, and is a mechanical fix; it is called out here rather
-> than left to be discovered.
+## Compiling
+
+Imports are written relative to the repository root, so pass it as an include path:
+
+```bash
+kaitai-struct-compiler -t python -I . --outdir out channels/forecast/forecast_file.ksy
+```
+
+The compiler prints style warnings (lower-case encoding names, ids that aren't snake_case);
+there are no errors. Kaitai Struct 0.11 rejects a `doc:` key inside `meta:`, so keep `doc:`
+at the top level.
 
 ## Layout
 
-```
-channels/
-  check_mii_out/     CMOC .ces list files + the shared list header
-  everybody_votes/   voting.bin, first_data.bin, VotesCh.dat
-  forecast/          forecast.bin, short.bin, savedata.dat
-  news/              news.bin, savedata.dat
-  nintendo/          dllist, .info (soft), thumbnail, dstrial — v6 and v3
-  terebi_no_tomo/    Japanese TV guide: header, EPG, strings
-  uranai/            Today & Tomorrow Channel: ephemeris, colour table, score tables, affinity poses, save
-system/              NAND, WC24 (download/friend/mail/send/recv), ticket + TMD,
-                     Mii, SYSCONF, Wii Shop, play record, DHCP, IPL save,
-                     Wii U WUX disc images, Wii installable titles (WAD),
-                     DOL executable header, U8 archives
-games/               Mario Kart Wii, My Pokémon Ranch, Wii Fit Plus, room.xml.bin,
-                     Animal Crossing City Folk DLC items (.bitm), Swapdoodle BPK1 notes,
-                     Super Smash Bros. Brawl's PAC archive, Game & Wario's FZIP container
-                     and WARC archive
-media/               Mobiclip — Wii, DS, .mods, .moflex, .vx, MOC2/MOC3;
-                     THP, HVQM4, RocketVideo and DPG movies
-nitro/               the DS SDK generation — NSBMD model containers, DS
-                     cartridge header/FNT/FAT
-nw4r/                NintendoWare for Revolution — the BRRES archive and its
-                     MDL0/TEX0/PLT0 members, BRLYT layouts, BRLAN layout
-                     animation, BRFNT bitmap fonts, RWAV wave samples,
-                     BRSTM streams
-nw4c/                the successor SDK generations to NW4R — NW4C
-                     (NintendoWare for CTR/3DS: SARC archives, BFLYT
-                     layouts, BFLAN layout animation, BFLIM images, BCH
-                     model containers, CWAV wave samples) and NW4F
-                     (NintendoWare for Cafe/Wii U: BFRES model
-                     containers, FWAV wave samples, GX2/GTX textures) —
-                     kept in one folder since they share SARC, BFLYT/
-                     BFLAN and the FWAV/CWAV wave layout, but are
-                     otherwise two distinct, related SDK lineages
-```
+| Folder | Definitions | Contents |
+|---|---|---|
+| `channels/` | 34 | WiiConnect24 channels: Check Mii Out (CMOC lists, shared header), Everybody Votes, Forecast, News, Nintendo Channel (dllist, soft, thumbnail, dstrial — v6 and v3), Terebi no Tomo (EPG), Today & Tomorrow (`uranai/`) |
+| `system/` | 24 | NAND, WC24 (download/friend/mail/send/recv), ticket + TMD, Mii, SYSCONF, Wii Shop, play record, DHCP, IPL save, WUX disc images, WAD, DOL header, U8 |
+| `games/` | 819 | Per-game archives, containers and save files (Mario Kart Wii, Smash Bros. Brawl PAC, Animal Crossing: City Folk DLC, Wii Fit Plus, Ubisoft/Sega/Capcom/Namco/EA/Atlus formats, ...) |
+| `media/` | 19 | Mobiclip (Wii, DS, `.mods`, `.moflex`, `.vx`, MOC2/MOC3), THP, HVQM4, RocketVideo, DPG |
+| `nitro/` | 48 | DS SDK generation: NSBMD, cartridge header/FNT/FAT, SDAT pieces, DS-era game containers, DSiWare |
+| `nw4r/` | 26 | NintendoWare for Revolution: BRRES (MDL0/TEX0/PLT0/...), BRLYT, BRLAN, BRFNT, RWAV, BRSTM |
+| `nw4c/` | 9 | NW4C (3DS: SARC, BFLYT, BFLAN, BFLIM, BCH, CWAV) and NW4F (Wii U: BFRES, FWAV, GX2/GTX); one folder because they share SARC, BFLYT/BFLAN and the wave layout |
+| `switch/` | 12 | Switch-era containers (BNTX, BNSH, NXARC, SHARC, ...) |
+| `criware/` | 4 | CRI middleware (AIX, ADX, generic `@UTF` table) |
+| `other/` | 73 | Cross-platform archives, textures and compression wrappers (RARC, AAMP, BTI, SMDH, LZ4/LZMA/BZip2, ...) |
 
-## Added from nintoolbox, 2026-09-29 to 2026-10-07
-
-Definitions for the formats nintoolbox gained handlers for since the Griptonite chunk
-spec moved over. Most come with their reverse-engineering notes in the `doc:` block;
-each was compiled with kaitai-struct-compiler 0.11, and wherever nintoolbox's
-`tests/mk_*.py` generator makes a fixture the generated parser was run against it.
-
-| Folder | Definitions |
-|---|---|
-| `games/` | `abe_bigfile` (Ubisoft Magma ABE BigFile), `jade_bigfile` (Ubisoft Jade `BIG\0`), `arcb` (Sega ARCB), `artefacts_map` (Artefacts Studio `.map`), `blue_castle_big` + `blue_castle_dspi`, `fcat`, `fuax`, `gct0`, `gfmc`, `goliath_pkz_block` + `goliath_pkz_v6` (The Amazing Spider-Man), `harmonix_ark` (decrypted `.hdr`), `hog`, `iga`, `lpak`, `mrqz`, `natsume_bin`, `nibm`, `ninja_nj`, `nsgh_pak` + `nsgh_img` (Guitar Hero Wii), `packv2`, `pckg`, `petz_texl` + `petz_ttpl`, `ptex`, `rcf`, `startrek_wii_tex`, `stgs`, `strt`, `ten_minute_lzss`, `thq_pack`, `wb_l10n`, `wii_res_arc`, `wsi`, `xpk` |
-| `nitro/` | `arte_tex`, `atlus_ndx` + `atlus_idx`, `bmg_le`, `camelot_mdlr`, `capcom_cpac`, `capcom_gml1`, `capcom_mods`, `castlevania_spr`, `cing_wpf`, `dsi_tad`, `dsi_export_bin`, `inio_lzo`, `jupiter_pck`, `l5_pac`, `luminous_iear` + `luminous_lze` + `luminous_scb`, `procyon_swd` + `procyon_smd`, `soma_bgp` + `soma_dad` + `soma_obp` + `soma_pcs`, `treasure_mrg` |
-| `other/` | `avlz` |
-
-A follow-up batch (2026-10-08) adds, in `games/`: `zoe_hvp`, `namco_nub`, `pda_bra`
-(Messiah `.bra`), `pipeworks_bdg`, `krome_rkv`, `shade_bin` + `shade_lz` + `shade_mcb`
-(Inazuma Eleven Strikers), `sphc_txf`, `messiah_2df_spr`, `worms_spt`, `ea_schl_ngc`,
-`ea_shoc`, `dc2_dcm` and `fakt_fast`; `iga` now also covers version 2 and chunked-LZMA
-members.
-
-A further batch (2026-11-23) adds, in `games/`: `ipck` (Tales of Symphonia: Dawn of the New
-World), `kp0_pkt` (Power Punch) and `midway_wad` (TNA Impact!), `heatseeker_ffs`, `fgn_blk` (Family Game Night 4),
-`fsar` (DJ Hero) and `gamedata_fat` (Battle of Giants: Dinosaurs Strike),
-`rubiks_ma`, `coresoft_jpack`, `mama_pkb` (Cooking / Babysitting Mama), `konami_afs` (PES 2012) and
-`iarc` (Benjamin Blumchen),
-`neko_grp`, `okami_dat`, `omom` (Monster Hunter 3), `nlg_zlib`, `coresoft_nwtx` and `sting_pah`
-(Dokapon Kingdom).
-Another batch adds `genki_lxhd` + `genki_lxmf` (Spectrobes: Origins), `marvelous_pbin`
-(Harvest Moon: Animal Parade), `lllws_tpc` and `hbm` (Home Button Menu data).
-A further batch adds `bcpak`, `backyard_bank`, `k11_a2`, `kirby_bgdt`, `black_sheep_bgc`,
-`atcd` and `asura_str`.
-Plus `acr_mess` (Another Code R), `ndp`, `kwtp`, `atlus_flw0` (Trauma Team), `adev`,
-`academy_asb` in `games/` and `criware/aix`.
-And `jpc` (JParticle), `nintendo_ast`, `asura_arc`, `frhd` and `abrs` (Sakura Wars).
-And `atlus_pak` (Trauma Center), `climax_arc` (Silent Hill: Shattered Memories), `opoona_opkg`, `pak3`
-(International Athletics), `pakb` (Secret Files), `zls_pak` (Kid Adventures: Sky Captain) and
-`lib_wii_scene` (Lost in Blue: Shipwrecked).
-And `gff0` (Trauma Center effects), `ath_tex`, `ffx_sysm` (Earth Seeker) and `fmod_names`.
-And `gcax_bank` (Sonic and the Secret Rings), `asf_dsp`, `gan2` (No More Heroes), `fipaftex`,
-`ford_wig`, `kirby_bgst3` and `pickups_mix`.
-And `mbb_tbl` (Wii Chess), `ohasuta_wces` + `ohasuta_wcdr`, `kt_wiibgm`, `capcom_bgz` (Resident
-Evil Archives), `oibb` and `fsg_img` (DJ Hero 2).
-
-Where nintoolbox only detects a container and does not document its inner chunks
-(Procyon SWD/SMD, Camelot MDLR, Capcom MODS/GML1), the definition covers the header and
-leaves the chunk bodies as raw bytes rather than guessing. `BUG\0` Jade files, encrypted
-Ark headers and the DSiWare export's AES layer need a pre-processing step first; the
-`doc:` blocks say how.
+Where nintoolbox only detects a container and does not document its inner chunks, the
+definition covers the header and leaves the chunk bodies as raw bytes rather than guessing.
+Some formats need a pre-processing step first (decompression, decryption, an XOR layer);
+the `doc:` block of the definition says which. Definitions without a real sample of the
+format are layout-level only.
 
 ## Verifying against a real console
 
@@ -474,59 +420,6 @@ Contracts a generator has to satisfy, now in `doc:` blocks instead of being folk
   addresses and the console reads them with unaligned `lwz`. Do not add alignment padding.
   Also the exact size bounds and the 2007–2036 timestamp window that rejects a whole pack.
 
-## Known unresolved
-
-* **CMOC `RC` (extended artisan) tail, `0x5C`–`0x5F`.** One reading has a `u2` country
-  code at `0x5C` with padding at `0x5E`; another has an "arrow direction" byte at `0x5D`
-  and a `u1` country code at `0x5E`. Only the first closes correctly against the embedded
-  `RK` record at `0x60`. The `RC` call sites in the binary are request builders
-  (`0x8006F3FC`), not layout parsers, so this needs a real `popcrafts_list.ces`.
-* **`dllist` slots 9, 11, 12, 14** (`0x65`, `0x75`, `0x7D`, `0x8D`) — validated by the
-  console and given live accessors, populated by nobody. Entry format unknown.
-* **The CMOC `ER` tag** (`0x4552`) — has a getter, is referenced by no category predicate,
-  and no payload has been observed.
-* **Forecast `location_zoom_2`** (`+0x15` of a Places entry) — bounds-checked to `<= 3` and
-  then read by nothing. `location_zoom_1` is resolved (a 0..9 prominence rank; see
-  `forecast_file.ksy`), but this one has no consumer in the channel or its Wii Menu banner.
-* **What the Forecast `attribute` byte at `+0x0C` of the long and summary entries *means*.**
-  Its type, range and validators are now pinned (`u8`, `<= 5` or `0xFF`, rejects the file),
-  but nothing in this title reads it. The channel's Wii Menu banner, the only other retail
-  reader of the file, does not read it either, so its semantics are not recoverable from
-  the client. A
-  retail file gives it 1 for most cities, 5 for a few (Evansville, Gary, Bowling Green, El
-  Paso), 4 for a few others (Brasília, Nuuk, Palikir), and 0xFF throughout on Japanese
-  versions; a time-zone-ID theory (Nuuk sits in its own zone despite Denmark's country
-  code) is unconfirmed
-  ([ForecastChannel #5](https://github.com/WiiLink24/ForecastChannel/issues/5)).
-* **`uranai/save.ksy`** — the four bytes at `+0x0C` of each Mii record, its `0x20`-byte tail
-  and the `0x40`-byte settings block: nothing found reads or writes them.
-* **`uranai/affinity.ksy`** — most of the 124-byte person record beyond position, pose id,
-  motion slots, frame count and three floats.
-* **The `unknown` `u4` at `+0x04` of every CMOC sub-record header.** Read by the display
-  code; nothing found that branches on it.
-
-## Credits
-
-Original work by the [RiiConnect24](https://github.com/RiiConnect24) and
-[WiiLink24](https://github.com/WiiLink24) projects and their contributors. Both sets are
-kept intact here; corrections are limited to the items above and are described rather than
-applied silently.
-
-Merge and corrections by [quatric](https://github.com/quatric).
-
-General questions or comments can be sent to
-[quatricsoftware@gmail.com](mailto:quatricsoftware@gmail.com). No support is provided.
-
-Companion reverse-engineering write-ups for the channels these describe:
-[Forecast](https://gist.github.com/quatric/23267cf80416303da28ef186551a88df) ·
-[News](https://gist.github.com/quatric/e571ed2400339867bf9d52701e59db24) ·
-[Everybody Votes](https://gist.github.com/quatric/0b852dbe7f4921eed685cdd2ec3bf021) ·
-[Check Mii Out](https://gist.github.com/quatric/a54c689066e97770488a880e5e355329) ·
-[Nintendo Channel](https://gist.github.com/quatric/d8bb5b80c1a7fb0db9f845a4926aaa75) ·
-[Today & Tomorrow](https://gist.github.com/quatric/222008fe67167e8dcbda6b022b0f7551)
-
-Copyright (c) 2026 quatric
-
 ### `nw4r/` — checked against a retail disc, not a wiki
 
 Every definition in `nw4r/` was compiled and run over the full contents of an
@@ -687,85 +580,72 @@ Both were confirmed by resolving the pointer each way and checking that it
 lands on a real `MDL0` tag and a real `0x00100000` shape tag respectively,
 not assumed from either format alone.
 
-### Not yet covered
+## Known unresolved
 
-BCLYT, BCLAN, BCFNT, BNTX and CGFX/BCRES still have no definitions here
-because there is still no real sample on this machine to check them
-against — confirmed again this session with a fresh sweep (`mdfind` plus a
-disc-image/CIA search) rather than reusing the earlier "no sample" finding
-verbatim; nothing turned up. GFA (Good-Feel's `GFAC` container, Kirby's
-Epic Yarn / Wario Land Shake It) and DARC (the 3DS "differential archive",
-`darc` magic — Tomodachi Life's `romfs/layout/*.bin`) are in the same boat:
-this project's own sibling repo validated both against a real disc/CIA
-during its own development, but neither the WBFS/CIA nor an unpacked
-extraction survives on this machine now, and `ctrtool` (present) has
-nothing to extract without the original `.cia`. Writing any of the five
-would mean shipping structure that has never been run against real data on
-this side, which is the one thing every other definition in this
-repository can claim. BFRES's Wii U flavour (version 3.x, big-endian) is
-now covered above; the Switch flavour that reuses the same `FRES` magic
-(version 9+, little-endian, a separate BNTX for textures) is a different
-enough layout that it is treated as a distinct, still-uncovered format
-rather than a variant of `bfres.ksy`.
+* **CMOC `RC` (extended artisan) tail, `0x5C`–`0x5F`.** One reading has a `u2` country
+  code at `0x5C` with padding at `0x5E`; another has an "arrow direction" byte at `0x5D`
+  and a `u1` country code at `0x5E`. Only the first closes correctly against the embedded
+  `RK` record at `0x60`. The `RC` call sites in the binary are request builders
+  (`0x8006F3FC`), not layout parsers, so this needs a real `popcrafts_list.ces`.
+* **`dllist` slots 9, 11, 12, 14** (`0x65`, `0x75`, `0x7D`, `0x8D`) — validated by the
+  console and given live accessors, populated by nobody. Entry format unknown.
+* **The CMOC `ER` tag** (`0x4552`) — has a getter, is referenced by no category predicate,
+  and no payload has been observed.
+* **Forecast `location_zoom_2`** (`+0x15` of a Places entry) — bounds-checked to `<= 3` and
+  then read by nothing. `location_zoom_1` is resolved (a 0..9 prominence rank; see
+  `forecast_file.ksy`), but this one has no consumer in the channel or its Wii Menu banner.
+* **What the Forecast `attribute` byte at `+0x0C` of the long and summary entries *means*.**
+  Its type, range and validators are now pinned (`u8`, `<= 5` or `0xFF`, rejects the file),
+  but nothing in this title reads it. The channel's Wii Menu banner, the only other retail
+  reader of the file, does not read it either, so its semantics are not recoverable from
+  the client. A
+  retail file gives it 1 for most cities, 5 for a few (Evansville, Gary, Bowling Green, El
+  Paso), 4 for a few others (Brasília, Nuuk, Palikir), and 0xFF throughout on Japanese
+  versions; a time-zone-ID theory (Nuuk sits in its own zone despite Denmark's country
+  code) is unconfirmed
+  ([ForecastChannel #5](https://github.com/WiiLink24/ForecastChannel/issues/5)).
+* **`uranai/save.ksy`** — the four bytes at `+0x0C` of each Mii record, its `0x20`-byte tail
+  and the `0x40`-byte settings block: nothing found reads or writes them.
+* **`uranai/affinity.ksy`** — most of the 124-byte person record beyond position, pose id,
+  motion slots, frame count and three floats.
+* **The `unknown` `u4` at `+0x04` of every CMOC sub-record header.** Read by the display
+  code; nothing found that branches on it.
 
-That batch has since been written: `nw4r/brstm.ksy` (BRSTM/BFSTM/BCSTM),
-`media/thp.ksy`, `media/hvqm4.ksy`, `media/rvid.ksy`, `media/moc3.ksy`,
-`media/dpg.ksy` from mobipeg, and `system/wux.ksy`, `nitro/nds.ksy`,
-`system/wad.ksy` from `wiimms-iso-tools-plus` — see the section below for
-what each was checked against.
+## Not yet covered
 
-## Sync log (nintoolbox formats since 2026-10-08)
+nintoolbox handles these formats but this repository has no definition for them yet
+(matched by name against the format tables in the nintoolbox README, so a few may be covered
+under a different file name). Some are converter-only or have no stable byte layout, and
+some have never been checked against a real sample on this side, which is the bar every
+definition here is held to.
 
-<!-- sync-log -->
-- Found by parsing real Wii movies: V2 is width and height only, audio payload has no leading stream type, TL is three u4, and the keyframe index has no count prefix (all 202 distinct real files now parse).
-- Found by running every magic-bearing definition over real disc dumps: nds_strm BOM bytes (71 files failed), htex GBIX flavour, sega_hspr Melt-packed form, bigf L2xx markers and non-zero tail bytes.
-- Whole repo now compiles (1067 files, 0 errors). Real-file sweep: 90 parses over 42 formats. Fixes found by real files: byml (24-bit count endianness, root container, string tables), bflyt/bflan (Wii U byte order, u2 counts), ncer/ncgr/nclr (missing BOM and version), narc (u2 file count), gvr (little-endian chunk sizes), brawl_arc header size, iplsave (verified on a real save). Ten upstream files that never compiled (config, nwc24fl, tmds, mpr_*, accf_dlc_bitm, mobiclip*, etc.) repaired.
-- simsvault was declared little endian but the vault is big endian; rewritten with the v3 type member table, class pointers, class and field chain, constraint records (synthetic vault parses to EOF). serz_geo gains display list and vertex array types; serz_tokens gains the R token.
-- Aliases hegame and gncp replaced with real definitions (XOR layer round-trip tested). redspark rewritten from the extractor (stream and bank headers), sumo_cog models draw commands, tvser models string tokens; synthetic round-trips pass.
-- Verified against real fixtures from nintoolbox/tests: baev (Tomodachi .baev: sizes chain to file size), brstm (RSTM header, file size matches), rwar (.rwav), nltex (.rlt), monster_sfx (Excite Truck .sfx: header + data = file size). Fixed baev (single section header + BFSI array) and brstm_stream field order; j3dbmt is now its own definition.
-- alar2, ctxtext, darpack, fev, brstm_stream plus exact-name alias definitions (importing the layout that covers them) so every d2 name resolves; cod_geom and kromemdl gained display-list / strip types
-- abc, asobo_vai, gcdsp_misc, gda, htex, kcs, momomessage, nds_sadl, rtex, rwar, sasrefpack, wiidsp_misc, wii_saveicon, loc, pikmin_seq, lua51_be, bphcl, sega_grd, sega_msb_ops, dcw
-- Remaining d2 formats added (layout-level where nintoolbox documents one, container/header-level otherwise): baev, phive, nup, mph_sndfile, pikmin_mod, pikmin_jam, pikmin_teki, granny, cod_geom, lzmabrtex, cvm, dbreg, spbspeech, hca, aiffwav, msimawav, midi_render, mp2k, nxtext, wii_text_manifests, raw5a3, lcmpcm, rsf_g721, sega_melt, rhgroove, parc, kromemdl, redspark, glacier_mat, dspwrap, ealayer3, ertmaud, ertmtex, mssbnk, murafcmp, proteus_ast, petvet_wii, basaraui, ailive_lmc, mh2_strmanim
-- sedb, criware/utf (generic @UTF table for AAX / CSB / ACB)
-- No definition (converter/decoder-only or no stable byte layout in nintoolbox): aiffwav, msimawav, hca, midi_render, mp2k, nxtext, wii_text_manifests, raw5a3, lcmpcm, rsf_g721, sega_melt, lzmabrtex, phive, bphcl, baev, rhgroove, nup, mph, pikmin_mod/jam/seq/teki, granny, sedb, parc, cvm, dbreg, spbspeech, mh2_strmanim, murafcmp, mssbnk, proteus_ast, petvet_wii, basaraui, ailive_lmc, cod_geom, glacier_mat, kromemdl, redspark, dspwrap, ealayer3, ertmaud, ertmtex, aax, cricsb, capcomarc, dcw, sega_grd, igor_ggm/nav/xga (covered by igor_chkf)
-- eaattrib, eaxa, eatpcm, imaginewiz, gwb
-- ai00, ascsyn, avdict, btd, octowt, petzozzy, kss_wave, pikmin_blo, rifx, rw_clump, scribvec, mibdsp
-- segapvr_png, smsgvr, sousound, spectrobes_hit, sptbank, txw, xabfsb, sega_msb, gnomz_ltex, bfevfl, tera, zeldabake, zelda_bbox, zelda_flnt, mcpk, unityfs, xbin, xlnk, tgaimg, txtcdec, dls, tvser
-- pwkvm, racres, redballmus, retropak, rketdsp, rvli, rw_txd_gc, rwsd_single, rwsdsp, sceibank, seafsb
-- octosec, ogl, onz, pangyapet, paon_d4, pbmpd, pixelpte, pixtpl, puzzler_lpz
-- nds_rrds, nds_zsd, ngcsd, nffont, nltex, nlxwb, nodamemsf, nrr, ntcompress, nxa1, nxof, nxms, njm, ninjachunk, nifclassic
-- mact, mee, mhsrt, midway_txt, momotex, monstersong, mthpstill, muranms, musx, musyx
-- jaudiobaa, jaudio_aaf, krvglc, ktss, lclpool, lngtab, lracp, lyse, lmxbdb
-- scumm_he, i3ds, idsp_ie, ifp_anct, igor_fbin, igor_chkf, igz, imaginewa2, imaginewsn, ish_isd
-- gcaxmpb, gcub, gfx, gmf2, gno, gsnd, gsr, gvx, hbmmbd
-- eabnk, ealoc, eamus, eashpg, eatext, eqimgset, ertmvox, ertm_resource, faafz, fbnd, fcmpftex
-- capcomtex, capcomtres, ccfpk, chnktree, cmps, conan_str, cs12, dbttex, dcf, dctdict, dkapbig, dpgz, dspbnk, dspstr, ea_gfn, eaaems, eabank
-- acbivt, ads_midway, afbfsb, agsc, apkf, apx, asurasfx, avdbl, batman_fmsb, bmsgtext, bobmp3, btftex, btxdlg, bwav, caf, capcaps
-- pikmin_bx, pikmin_key, pikmin_pcr, glacier_gms, glacier_loc, glacier_prm, glacier_prp, glacier_whd, mh2_anim, mh2_col, mh2_grf, mh2_inst, mh2_wrld
-- sega_res, sega_hmot, sega_hspr, sega_gro3, toshi_loc, toshi_text, toshi_trz, toshi_tso, torquedso, tim2, tlibtext
-- txag, txg, uber, usm, vag, vetdata_edf, vt_worldtour, vtanim, wiiarcimg, wscshot, wtxid, sonic_gncp, sega_abda, sega_ghsl
-- stp, serz_tokens, sumo_display_list; deeper upk, unityassets, spxogg, swfres, switch_opus, simsvault
-- idd, fezc, hudson_pdt, kylotonn, kylotonn_chunks, nftr, gaftx, mosdata
-- unityassets, spxogg, swfres, switch_opus, serz_geo, sumo_cog
-- ubi_loc, sonic_xtb, ubi_ban, serz_tg, zsnd, wis, sygnus, upk, ubibao, simsvault, strtbl, stptext, vddbstr, ubisb
-- smp, ssrt, vaps, ubiipk, vtb, wsbdsp
-- vtdb2, wbk, wavebatch, wayforward_wave, wiiasset, sgcaudio, slam_chunks, sukebanevent, tdns, tgstex, wittex, sz00zlib, snhstream, umod_footer, sonic_bbina, sumosbn
-- waf, waud, wiidir, wiiidarc, ws49pak, wsbl, wtmd, wtpak, wwb, wwisebnk, xar, xpac, ydsp, zap, wsistream
-- tpkbres, tpx, twi, timg, txm, u8ctext, uocc, unitedata, vliblib, vbkdsp, v1b
-- sfayyaf, slz, sntbank, sonicex, sonicone, stbltext, stme, sts, swd, tapsdat, tatepak, tdbtext, tdw, tdxs, tecmoad, tenchu_pack, terf
-- re4_drs, re_off, rmhg, rspa, rtdp_vld, rsc0, rkv2, ref_chnk, rockstar_gxt, scribble_index, sdd, stormfront_seg, sega_abst, sega_glip, sega_gtpa, sega_mscr, s3t, platinum_rsp, rcchr, scf
-- nitro/ntbg, sonic_one, pk03, popn_sen, luxor_ppk, pwk_bdg, rcb, pikmin_parm, pikmin_txe, pikmin_anm, pikmin_gst, pikmin_cam, pim, okami_t, pacs, piz_arc, pms_pac, rbin, octomania_secb
-- midway_asf, midway_fnt, midway_pha, midway_sfx, midway_spr, midway_tim, midway_sec, mjbf_bft, msgp, nitro/nds_strm, nitro/nds_swav, nitro/nds_swar, nintendo_afc, nlcm, nlg_rlt, nlg_res, muramasa_nmsb, nitro/nds_hwas, ngcbm, mmpaq, mula_mtp, mt_arc, mtxz, neko_lzss, myspd, musdsp, muskrome, mrv_pbin_dpt
-- jpi_index, kbbe, konami_vas, krome_tex, lang_str, lmp_tex, imagine_loc, mct_text, jdlz, kwa, mh2_mat, lz11_dat_tbl, kdsp, lipb_sync, lso_str, lxbd, mde1, mh2z, mh2_mls, ktm, jppak
-- other/j3d_bck, j3d_bpk, j3d_brk, j3d_btp, hal_hps, hvt, sega_gts, imy, imagine_lz, iwi_img, jade_bf, hdpk, hal_ssm, imagine_msk, imagine_tan, imagine_wsp, imagine_cam, gvrs, ibz_zlib, iois_str, iswsdsp, iw_ff, igor_mkr
-- dr_efa, pc_env0, etx, exibnk, geek_csa, gems_lang, gijoe_dfu, gos1, sega_gms, ralph_glob, gl_glob, gl_glob_names, studio_oz_gcsp, gcsw, ggx_archiver, eurocom_filelist, glacier_tex, flcg, ea_pcm_eat
-- btsnd, k11_btx, carc, ccd, cc2_fpk, cd_bigfile, chf_pack, cpf_crs, csvt, dhgc, dkap_toc, dog_mpc, dt3, dbpf, capcom_ana, capcom_lpk, capcom_fpk, dpk, capcom_caps, ctx_tex, datl, dhlvl, csvd
-- acx_hst, natsume_add_pac, criware/adx, alig_aig, bgib, jsystem_bfn, other/bcsv, ath_anm, necro_bmsg, bof_text, brawl_arc, astpcm, bct, beetex, betp_trace, btf_bundle, baao, bcab_chunks
+* **Archives & Containers** — 2XL LPAK; Arika (INFO.DAT/GAME.DAT); BCGRP; BEA (Switch 2 "SCNE"); BFGRP; BFMA; Champion Jockey UnitedData DATA.UNH + DATA.UNB; Coresoft JPack (.pak) + NWTX (.wtx); DKZF; Eurocom Filelist pack; Hash PAK\0 (!ZLS); Hash PAK (!ZLS); Havok HKX (classic packfile); HDVOICE (Tenchu: Shadow Assassins); Heavy Iron HO; kRAW music; Mario Sports Mix stage/*.bin; Marvelous pBin / FIPAFTEX; Momotarou Dentetsu cmps archive; Neversoft GH PAK/IMG; phx PARC / PDAT; Pokémon Battle Revolution big-endian CRAN NARC; Race-O-Rama .gcn.res resources; Rubik's Puzzle World .ma archive; RZPK; Scribblenauts index.bin / .p; Shade BIN / BLN; T4-RES (Tenchu: Shadow Assassins); Telltale TTARCH v3-6; Twinkle Queen .cg (DHGC) image archive; Ubisoft BIG bigfile v42 (.bf); Where's Wally .GWVideo; ZIP / TSZIP / SZIP / ZGS
+* **3D Models & Geometry** — MOEG geometry; Alchemy IGZ (Madagascar 2); BFSKA (standalone FSKA); FEDMODEL; FEDSKEL; G4PKM; GF1MOT; GFBANM; GFBMDL; HXCB; HXHB; Konami ZMB; MCPK (mesh codec package), container only; MPH Model; Ninja NJCM; Opoona collision mesh (.atb); Opoona model (.mdl); Petz DPGZ track; Petz MACT table; engine_bin (phx); Scribblenauts vector mesh; TSCB (MKW); Voxler .mesh.bin
+* **Textures & 2D Graphics** — BFFNT (Switch 2); BFTTF / BFOTF; Capcom MTHP still backgrounds; FCPX complex font; BCLIM; BNSTX; Momotarou Dentetsu 2010 font sheet; Momotarou Dentetsu 2010 font sheet (font.bin, font2.bin, kantei.bin); Opoona textures (.tpl); SCB / IMB / PLB; Sega GTS texture set; Sega-style PVR texture; FEDTEX; NSBTX; NTTF; Where's Wally .ppm (FMPP) images; XIMG
+* **Audio, Sound & Music** — AADR (AAL directivity); Acoustic / light probe grids (DAPG / DLPG); AGST 10; AMTA 5.0; BARS (Switch 2); BCBNK; BCWSD; Blazing Angels _*.bnk stereo DSP; Capcom MT Framework Wii sound event request; Capcom MT Framework Wii surround sound; Compiled asset ASSETS/<id> (SND, BMP); Despicable Me Sounds/*.str stereo DSP; EA AEMS (S10S) EA-XAS stream; EA SBR/SBS sound banks (EAAC XAS); Eurocom MUSX (SBNK); Humongous Entertainment .(a) game resources; MIDI → WAV; Neko MUSIC.GRP; Pikmin 1 pikibank.bx; Rhythm Heaven Groove CWV; Sony SCEI sound bank (sound.bin); Staff of Kings MONSTER.SOU (Creative Voice); Voxler .vxla karaoke annotations; WT
+* **Layouts, Text & Game Data** — ADEV adventure events; ai00 / aicd AI tables; Arctic Tale Language_*.lng string tables; BGDT stage background tables; Big League Sports .bxml; Cabela's TextLib.<lang>.bkp text library; EqGUI image sets; MCPK mesh package (container only); AGL parameters (AAMP); BCLYT / BCLAN; Capcom CSVT tables; Capcom MT Framework Wii serialized object; Capcom MT Framework Wii weapon parameters; HVC; HVG; HVH; HVM; Opoona animation (.mot); Opoona message bank; Opoona parameter tables; Ousama Monogatari MDE1 tables; Pikmin 1 tekipara/*.bin; Rhythm Heaven Groove WMB; Samba de Amigo challenge tables; Scaleform GFx movie listing (plain GFX); Scrabble rack-leave tables; Sukeban event.dat lists; Tomodachi Life: Living the Dream, partly converted; TSCB; v1b arrangement tables; Valhalla Knights .bxml; WCES / WCDR scripts; We Cheer 2 keyboard layouts; WSC shot scenarios; Manhunt 2 material table / streamed animation index
+* **Compression & Encoding Formats** — Deflate / Zlib; Hydroventure .lpf2 level packs; LZO / LZOvl; Moki Moki .pacz (LZS v5); MTXZ zlib (.mz); PSDK; PuCrunch; RNC1 / RNC2; The Amazing Brain Train .blk.bz2; Tornado Outbreak BGW; Tron Evolution Battle Grids *_ LZ files; VLX; Yay0 / Yaz0; Zstandard (Zstd); zstd dictionaries (ZsDic.pack.zs)
+* **Passthrough & External Tool Delegation** — Custom Binary Containers
 
+## Credits
 
----
+Original work by the [RiiConnect24](https://github.com/RiiConnect24) and
+[WiiLink24](https://github.com/WiiLink24) projects and their contributors. Both sets are
+kept intact here; corrections are described in the notes above rather than applied silently.
+Format knowledge for the additions comes from [quatric/nintoolbox](https://github.com/quatric/nintoolbox)
+and the projects it credits (see its `CREDITS.md`).
+
+Companion reverse-engineering write-ups for the channels these describe:
+[Forecast](https://gist.github.com/quatric/23267cf80416303da28ef186551a88df) ·
+[News](https://gist.github.com/quatric/e571ed2400339867bf9d52701e59db24) ·
+[Everybody Votes](https://gist.github.com/quatric/0b852dbe7f4921eed685cdd2ec3bf021) ·
+[Check Mii Out](https://gist.github.com/quatric/a54c689066e97770488a880e5e355329) ·
+[Nintendo Channel](https://gist.github.com/quatric/d8bb5b80c1a7fb0db9f845a4926aaa75) ·
+[Today & Tomorrow](https://gist.github.com/quatric/222008fe67167e8dcbda6b022b0f7551)
+
+Merge and corrections by [quatric](https://github.com/quatric). Copyright (c) 2026 quatric.
 
 ## Contact
 
-- Email: quatricsoftware@gmail.com
+- Email: [quatricsoftware@gmail.com](mailto:quatricsoftware@gmail.com) (no support is provided)
 - Discord: https://discord.gg/GDsUqK498S
