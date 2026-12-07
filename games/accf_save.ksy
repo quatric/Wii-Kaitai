@@ -203,6 +203,82 @@ instances:
   new_construction_block_z:
     pos: 0x735CE
     type: s1
+  town_last_day:
+    pos: 0x68372
+    type: u8
+    doc: dSaveTownInfo_c::mLastDay, a dTimeStamp_c (OSTime ticks, 0x7FFFFFFFFFFFFFFF = none) of the last day change (6:00 of that game day).
+  egg_player:
+    pos: 0x6837A
+    type: personal_id
+    doc: dSaveTownInfo_c::mEggPlayer, Bunny Day - the player credited with the found eggs.
+  money_tree_dates:
+    pos: 0x683A6
+    type: ymd
+    repeat: expr
+    repeat-expr: 4
+    doc: dSaveTownInfo_c::mMoneyTreeDates, the day each player last had the money tree chance. The game compares it with today (canRollMoneyTree), so clearing it gives the chance back.
+  town_event_day:
+    pos: 0x683B6
+    type: ymd
+    doc: dSaveTownInfo_c::mEventDay, the last day dFgMngProc_c::procDay handled.
+  end_events:
+    pos: 0x683BA
+    type: u2
+    repeat: expr
+    repeat-expr: 4
+    doc: dSaveTownInfo_c::mEndEvents, EVENT_* ids to end at the next day change; 0xFFFF = empty slot.
+  lamp_date_month:
+    pos: 0x683C4
+    type: u1
+    doc: dSaveTownInfo_c::mLampDate month (dMD_c); month 12 with day 0 = no lamp. Wisp's lamp day.
+  lamp_date_day:
+    pos: 0x683C5
+    type: u1
+  time_offset:
+    pos: 0x632E0
+    type: s8
+    doc: dSaveTimeOffset_c::mOffset, the game clock's offset from the console clock in OSTime ticks (60.75 MHz on a Wii). dTime_c::sOffset is loaded from here.
+  time_offset_flags:
+    pos: 0x632E8
+    type: u1
+    doc: dSaveTimeOffset_c flags - bit 0 adjusted, bit 1 changed, bit 2 changed2 (the decomp declares them MSB-first after 5 padding bits).
+  week_offset:
+    pos: 0x735B7
+    type: s8
+    doc: dSvWeek::Week_c::mOffset, the clock offset when the week was last updated (unaligned).
+  week_number:
+    pos: 0x735BF
+    type: s2
+    doc: dSvWeek::Week_c::mWeek, weeks since the Monday before 2000-01-01; -1 = none.
+  week_time_changed:
+    pos: 0x735C1
+    type: u1
+    doc: dSvWeek::Week_c::mTimeChanged, the clock offset changed during this week.
+  visitor_week_start:
+    pos: 0x683C8
+    type: u8
+    doc: dSaveVisitorNpc_c::mWeekStart, 6:00 on this week's Monday (OSTime ticks).
+  visitor_event_day:
+    pos: 0x683D0
+    type: u8
+    doc: dSaveVisitorNpc_c::mEventDay, a weekend day picked at random (needs town flag 0x15), or none.
+  visitors:
+    pos: 0x683D8
+    type: u1
+    enum: visitor
+    repeat: expr
+    repeat-expr: 7
+    doc: dSaveVisitorNpc_c::mDays, what comes to town on each weekday, Sunday first.
+  bug_off:
+    pos: 0x634F0
+    size: 0x200
+    type: tourney
+    doc: dBugOff_c, the Bug-Off standings (score + insect).
+  fishing_tourney:
+    pos: 0x632F0
+    size: 0x200
+    type: tourney
+    doc: dEvFishing_c, the fishing tourney standings (size in tenths of an inch + fish).
   extended_crc:
     pos: 0x73600
     type: u4
@@ -308,6 +384,54 @@ types:
       - id: unknown_84
         size: 0x32
         doc: Daily random, item rarity and the game week (dSvDailyRand_c, dSaveItemRarity_c, dSvWeek_c).
+  anm_personal_id:
+    doc: dAnmPersonalID_c (0xC0 bytes), a villager's identity as an event entry.
+    seq:
+      - id: land
+        type: land_id
+      - id: land2
+        type: land_id
+      - id: names
+        type: str
+        size: 18
+        repeat: expr
+        repeat-expr: 8
+        doc: One name per region (REGION_NUM = 8, 9 wide chars each).
+      - id: npc_index
+        type: u2
+      - id: looks
+        type: u1
+        doc: Personality.
+      - id: pad
+        size: 1
+  tourney:
+    doc: |
+      dBugOff_c and dEvFishing_c, 0x200 bytes each. Place 0 is the leader, 1 the runner-up. A villager entry has an empty
+      player, a player entry an empty animal. The score is the bug-off score, or the fish length in tenths of an inch
+      for the fishing tourney. Their tails differ: the Bug-Off has items at 0x1F8 and flags at 0x1FC, the fishing tourney
+      has the event fish at 0x1F8, the caught fish at 0x1FA and the flags at 0x1FE.
+    seq:
+      - id: cursor
+        type: u8
+        doc: How far villager entries are simulated; none = no event.
+      - id: start
+        type: u8
+      - id: end
+        type: u8
+      - id: players
+        type: personal_id
+        repeat: expr
+        repeat-expr: 2
+      - id: animals
+        type: anm_personal_id
+        repeat: expr
+        repeat-expr: 2
+      - id: scores
+        type: s4
+        repeat: expr
+        repeat-expr: 2
+      - id: tail
+        size: 8
   map_pos:
     seq:
       - id: x
@@ -834,6 +958,17 @@ types:
         type: u4
         doc: Price trend 0-3.
 enums:
+  visitor:
+    0: not_set
+    1: town_event
+    2: joan
+    3: kk
+    4: none
+    5: wisp
+    6: ufo
+    7: wendell
+    8: pascal
+    9: saharah
   town_flag:
     0x0: rover_greeted
     0x1: turnips_spoiled
