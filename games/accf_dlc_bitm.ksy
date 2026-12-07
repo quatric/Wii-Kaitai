@@ -22,9 +22,10 @@ doc: |
   The record is the game's own item definition, dItem::BITM (0x18C bytes; the
   396-byte block below is it, the resource slot follows in the DLC slot). The
   cf-decomp project's d_item.hpp names every member and every bit, including
-  the ones ACDLC never reads; each field's doc gives the BITM member and
-  offset, and `item_params` has instances that decode the packed bits by those
-  names. The decomp's field names for the same bytes differ from ACDLC's in
+  the ones ACDLC never reads (most of which the game does read; only `_189_7`
+  and the two padding bytes have no reader); each field's doc gives the BITM
+  member and offset, and `item_params` has instances that decode the packed bits
+  by those names. The decomp's field names for the same bytes differ from ACDLC's in
   places (ACDLC's `pattern_creator_town` is m_designCreatorFrom, its
   `generator_group` is m_from).
 
@@ -93,7 +94,10 @@ types:
         doc: BITM::m_ftrKind (0x0C).
       - id: clothing_id
         type: u2
-        doc: BITM +0x0E, unnamed in the decomp (`_E`).
+        doc: |
+          BITM +0x0E (`_E`, unnamed in the decomp). dItem::getNpcMsgBullfest passes it to
+          infoBank_c::getNpcMsgBullfest, so it indexes npcMsgBullfest.bin, the 6-byte
+          entries villagers' remarks about the item come from.
       - id: version
         type: u2
         doc: |
@@ -132,9 +136,13 @@ types:
       pro_design:
         value: (misc_properties_1 & 0x04) != 0
         doc: BITM::m_proDesign.
-      unknown_187_3:
+      accessory_flag:
         value: (misc_properties_1 & 0x08) != 0
-        doc: Unread by the decomp and ACDLC.
+        doc: |
+          BITM `_187_3`, ACDLC's unconsumed 0x08. The decomp tests it on the accessory a
+          player wears: hasAccHair358NoHat (together with having no Mii mask) and
+          wearsAcc187 are conditions in the villagers' letter table (d_animal.cpp), so it
+          marks accessories those letters react to.
       not_purchasable:
         value: (misc_properties_1 & 0x10) != 0
         doc: BITM::m_noPurchase; only applies to kinds whose kind.bin entry says so.
@@ -162,18 +170,26 @@ types:
       hra_lucky_bonus:
         value: (misc_properties_2 & 0x08) != 0
         doc: BITM::m_hraLuckyBonus.
-      unknown_188_2:
+      blocks_side_hold:
         value: (misc_properties_2 & 0x04) != 0
-        doc: Unread by the decomp and ACDLC.
+        doc: |
+          BITM `_188_2`, ACDLC's unconsumed 0x04. holdList_c::startHold (d_ftr.cpp) skips
+          starting a hold on a furniture with this set when the hold is on its side
+          (hold_c::mSide).
       pass_through:
         value: (misc_properties_2 & 0x02) != 0
         doc: BITM::m_ftrPassThru (ACDLC's is_disable_collision).
-      unknown_188_0:
+      switch_starts_off:
         value: (misc_properties_2 & 0x01) != 0
-        doc: Unread by the decomp and ACDLC.
+        doc: |
+          BITM `_188_0`, ACDLC's unconsumed 0x01. daFTR_c::initSwitch starts the switch of
+          an "appear" kind (or sync-disabled) furniture on unless this is set.
+      furniture_height:
+        value: 'unk170 < 128 ? unk170 : unk170 - 256'
+        doc: BITM `_170` as the signed byte daFTR_c::getHeight returns.
       unknown_189_7:
         value: (misc_properties_3 & 0x80) != 0
-        doc: Unread by the decomp and ACDLC.
+        doc: BITM `_189_7`; nothing in the decomp or ACDLC reads it.
     seq:
       - id: class_name
         type: u1
@@ -210,8 +226,9 @@ types:
       - id: unk170
         type: u1
         doc: |
-          Round-tripped by ACDLC but never interpreted by it. BITM +0x170 (`_170`), also
-          unused by the decomp's accessors.
+          Round-tripped by ACDLC but never interpreted by it. BITM +0x170 (`_170`): the
+          decomp reads it as a signed byte in daFTR_c::getHeight, the furniture's height
+          (see `furniture_height`).
       - id: furniture_function
         type: u1
         doc: BITM::m_ftrFunc (0x171), the furniture's behaviour.
@@ -325,7 +342,8 @@ types:
             0x20: has_resource_file (recomputed from resource_data's ASH0 magic
                   on every load/save - see resource_data above)
             0xC0: lamp_type, a 2-bit value (shift right 6)
-          Bit 0x08 has no known consumer in ACDLC; in the decomp it is `_187_3`, also unread.
+          Bit 0x08 has no consumer in ACDLC; in the decomp it is `_187_3`, read for
+          worn accessories (see `accessory_flag`).
           The other bits are BITM::m_catalogStore (0x02), m_proDesign (0x04), m_noPurchase
           (0x10), m_hasRes (0x20), m_ftrLamp (0xC0) and the low genre bit m_ftrGenreA0 (0x01).
       - id: misc_properties_2
@@ -339,14 +357,15 @@ types:
                   scheme as furniture_genre_1)
             0x40: furniture_genre_2 == 2
             0x80: high half of furniture_genre_1 (see misc_properties_1 bit 0x01)
-          Bits 0x01 and 0x04 have no known consumer in ACDLC; the decomp keeps them as `_188_0`
-          and `_188_2`, unread. 0x80 is m_ftrGenreA1, 0x40 m_ftrGenreB0, 0x20 m_ftrGenreB1,
+          Bits 0x01 and 0x04 have no consumer in ACDLC; the decomp reads them as `_188_0`
+          (`switch_starts_off`) and `_188_2` (`blocks_side_hold`). 0x80 is m_ftrGenreA1, 0x40 m_ftrGenreB0, 0x20 m_ftrGenreB1,
           0x10 m_hraWallCheck, 0x08 m_hraLuckyBonus and 0x02 m_ftrPassThru.
       - id: misc_properties_3
         type: u1
         doc: |
           Round-tripped by ACDLC; no bit in it is ever read or written by name. This is BITM
-          +0x189; only its top bit (0x80, `_189_7`) is a member in the decomp, and nothing reads it.
+          +0x189; only its top bit (0x80, `_189_7`) is a member in the decomp, and nothing
+          there reads it.
       - id: reserved
         size: 2
         doc: Struct padding (Python format code `2x`), BITM +0x18A..0x18C; never read or written.
