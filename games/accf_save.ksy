@@ -113,6 +113,24 @@ instances:
     pos: 0x683FE
     type: land_id
     doc: This town's id and name (dSaveTown_c::mLandID).
+  able_sisters_items:
+    pos: 0x63080
+    type: u4
+    repeat: expr
+    repeat-expr: 14
+    doc: Able Sisters' stock (dSaveShops_c + 0x4400), laid out like nook_items.
+  redd_items:
+    pos: 0x6318C
+    type: u4
+    repeat: expr
+    repeat-expr: 3
+    doc: Crazy Redd's stock (dSaveShops_c + 0x450C).
+  gracie_items:
+    pos: 0x631A0
+    type: u4
+    repeat: expr
+    repeat-expr: 23
+    doc: GracieGrace's stock (dSaveShops_c + 0x4520).
   native_fruit:
     pos: 0x683C2
     type: u2
