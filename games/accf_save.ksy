@@ -20,6 +20,13 @@ doc: |
     * DLC CRC at 0x20F320 over the 256 DLC slots, seed 0x04201018.
   Each villager's model block also ends in its own CRC-32 (seed 0x04201018).
 
+  The save is the game's own dSaveData_c: a 0x20 dSaveCheck_c header, four dPrivateData_c
+  players (0x86C0 each) from 0x20, the villagers from 0x21B20 and the dSaveTown_c fields after
+  them. `players` below starts at 0 so every player offset in it is the decomp's dPrivateData_c
+  offset + 0x20, and the last 0x20 bytes of a dPrivateData_c (the house size, cafe counts and
+  the like, 0x86A6 .. 0x86C0) sit at the start of the next slot (or in `unknown_after_players`).
+  Names, sizes and meanings of the newer fields come from the cf-decomp project's headers
+  (dPrivateData_c, dAnimal_c, dSaveTown_c, dMail_c).
   Offsets come from ACToolkit for the Wii (quatric/actoolkit-wii), which edits real saves with
   them. The villager fields are cross-checked against DsPet's NPC_Tool 0.4b (2008), which
   addresses the same record (0x21B20 + slot * 0x3040, template at +0x1824). Regions not named
@@ -51,9 +58,19 @@ seq:
   - id: rest
     size-eos: true
 instances:
+  town_flag_design:
+    pos: 0x5E260
+    type: pattern
+    size: 0x880
+    doc: The town flag (dSaveBuilding_c::mTownFlag), a pattern like a player's.
   gate_style:
     pos: 0x5EAE0
     type: u1
+    doc: 0 .. 2 (dSaveBuilding_c::mGateType).
+  house_variant:
+    pos: 0x5EB00
+    type: u1
+    doc: 0 .. 4, how the villagers' houses look (dSaveBuilding_c::mHouseVariant).
   buildings_crc:
     pos: 0x5EB04
     type: u4
@@ -73,8 +90,8 @@ instances:
     type: u4
   donations:
     pos: 0x5EC7C
-    type: u4
-    doc: Bells donated to the town.
+    type: s4
+    doc: Bells donated to the town for public works (dSaveTown_c::mPublicWorksBells).
   stalk_market:
     pos: 0x63200
     type: stalk_market
@@ -88,6 +105,14 @@ instances:
     repeat: expr
     repeat-expr: 36
     doc: Item code in the top half of each word; 0xFFF1 = empty.
+  perfect_days:
+    pos: 0x683C6
+    type: s1
+    doc: Days the town has been rated perfect (dSaveTownInfo_c::mPerfectDays); -1 = not perfect.
+  town_land_id:
+    pos: 0x683FE
+    type: land_id
+    doc: This town's id and name (dSaveTown_c::mLandID).
   native_fruit:
     pos: 0x683C2
     type: u2
@@ -138,7 +163,27 @@ instances:
   museum:
     pos: 0x7352A
     size: 0xB6
-    doc: Donation flags; layout as ACToolkit reads it, not split further here.
+    type: museum
+  town_flags:
+    pos: 0x735C3
+    size: 8
+    doc: |
+      64 town flags (dSaveTown_c::mFlags), bit n is byte n / 8, bit 7 - n % 8 as the game's
+      isFlag() numbers them (most are unnamed in the decomp; public works set some).
+  public_works_days:
+    pos: 0x735CB
+    type: u1
+    doc: Days left in the public works vote; 0xFF = no vote.
+  new_construction:
+    pos: 0x735CC
+    type: u1
+    doc: NEW_CONSTRUCTION_* (what the town is building next).
+  new_construction_block_x:
+    pos: 0x735CD
+    type: s1
+  new_construction_block_z:
+    pos: 0x735CE
+    type: s1
   extended_crc:
     pos: 0x73600
     type: u4
@@ -160,6 +205,90 @@ instances:
       Wi-Fi/Nintendo Channel item gifts. A used slot starts with 0x1701 and holds an ASH0-
       compressed item (0x1E70 bytes); see accf_dlc_bitm.ksy for the item itself.
 types:
+  land_id:
+    doc: dLandID_c, a town's id and name (0x16 bytes).
+    seq:
+      - id: id
+        type: u2
+        doc: Bit 15 is set on real ids.
+      - id: name
+        type: str
+        size: 18
+      - id: region
+        type: u1
+      - id: unknown_15
+        type: u1
+  player_id:
+    doc: dPlayerID_c (0x16 bytes).
+    seq:
+      - id: id
+        type: u2
+      - id: name
+        type: str
+        size: 18
+      - id: gender
+        type: u1
+        doc: 0 male, 1 female, 2 other (GENDER_*).
+      - id: unknown_15
+        type: u1
+  personal_id:
+    doc: dPersonalID_c (0x2C bytes), a player and the town it lives in.
+    seq:
+      - id: land
+        type: land_id
+      - id: player
+        type: player_id
+  ymd:
+    seq:
+      - id: year
+        type: u2
+      - id: month
+        type: u1
+      - id: day
+        type: u1
+  hra_info:
+    doc: dPrivateHRAInfo_c, the player's Happy Room Academy record (0x10 bytes).
+    seq:
+      - id: rating_date
+        type: ymd
+        doc: The last rating.
+      - id: model_room_date
+        type: ymd
+        doc: The last model room month handled.
+      - id: last_score
+        type: u4
+        doc: The last rating's points.
+      - id: last_remark
+        type: u1
+      - id: last_series
+        type: u1
+      - id: padding
+        size: 2
+  museum:
+    doc: |
+      dMuseum_c (0x74 bytes) and the town tune and weekly data after it (to 0xB6). Each item is a
+      4-bit donor: 0 not donated, 1 .. 4 the player who donated it, 5 a departed player.
+    seq:
+      - id: fossils
+        size: 30
+        doc: 58 nibbles, the high nibble first.
+      - id: fish
+        size: 33
+        doc: 64 nibbles.
+      - id: insects
+        size: 33
+        doc: 64 nibbles.
+      - id: paintings
+        size: 12
+        doc: 23 nibbles.
+      - id: unknown_6c
+        size: 8
+      - id: village_melody
+        size: 16
+        doc: dSaveMelody_c, the town tune (0x7359E).
+      - id: unknown_84
+        size: 0x32
+        doc: Daily random, item rarity and the game week (dSvDailyRand_c, dSaveItemRarity_c, dSvWeek_c).
   map_pos:
     seq:
       - id: x
@@ -172,13 +301,22 @@ types:
       crc:
         pos: 0x1140
         type: u4
+      hra_info:
+        pos: 0x1144
+        type: hra_info
+        doc: dPrivateHRAInfo_c.
       wallet:
         pos: 0x1154
-        type: u4
-        doc: Bells on hand, 0-99999.
+        type: s4
+        doc: Bells on hand, 0-99999 (dPrivateData_c::mBells).
+      debt:
+        pos: 0x1158
+        type: s4
+        doc: What the player owes Tom Nook (mDebt).
       bank:
         pos: 0x115C
-        type: u4
+        type: s4
+        doc: Post Office savings, 0-999999999 (mSavings).
       patterns:
         pos: 0x1160
         type: pattern
@@ -191,6 +329,14 @@ types:
         size: 0x390
         repeat: expr
         repeat-expr: 10
+        doc: Anchored 10 bytes before the letters (see `mails`); the attached_item offset here is the previous letter's present.
+      mails:
+        pos: 0x56EA
+        type: mail
+        size: 0x390
+        repeat: expr
+        repeat-expr: 10
+        doc: The ten letters in their true layout (dPrivateData_c::mLetters).
       town_name:
         pos: 0x7EE4
         type: str
@@ -207,7 +353,39 @@ types:
       points:
         pos: 0x7FC0
         type: u2
-        doc: Bell Points (Nook Points).
+        doc: Bell Points (Nook Points) on hand (mNookPoints).
+      points_lifetime:
+        pos: 0x7FC2
+        type: u2
+        doc: Points earned in total (mNookPointsLifetime); sets Nook's rank.
+      points_best:
+        pos: 0x7FC4
+        type: u2
+        doc: Highest balance reached (mNookPointsMax).
+      villager_daily_bits:
+        pos: 0x7FC6
+        type: u2
+        doc: One bit per villager, cleared daily.
+      personal_id:
+        pos: 0x7EE2
+        type: personal_id
+        doc: This player's dPersonalID_c, the town it belongs to and the player's own id, name and gender.
+      equipment:
+        pos: 0x7F3A
+        size: 8
+        doc: dEquip_c, what the player is wearing and holding.
+      outfits:
+        pos: 0x7F60
+        size: 0xC
+        repeat: expr
+        repeat-expr: 8
+        doc: The 8 saved outfits (dOutfit_c).
+      birthday_month:
+        pos: 0x8406
+        type: u1
+      birthday_day:
+        pos: 0x8407
+        type: u1
       face:
         pos: 0x840A
         type: u1
@@ -217,12 +395,29 @@ types:
       hair_color:
         pos: 0x840C
         type: u1
-      tan:
+      mii_id:
+        pos: 0x840D
+        size: 8
+        doc: The Mii's create id (dMiiCreateID_c).
+      mii_mask:
+        pos: 0x8415
+        type: u1
+        doc: Non-zero while a Mii mask is worn.
+      shoe_color:
         pos: 0x8416
         type: u1
-      hat:
+      shoe_kind:
+        pos: 0x8417
+        type: u1
+        doc: 0 = no shoes.
+      tan:
         pos: 0x8418
-        type: u2
+        type: u1
+        doc: 0 .. 15; the tan level the game draws is tan >> 1 (0 .. 7). It fades by one a day.
+      fortune:
+        pos: 0x8419
+        type: u1
+        doc: Today's fortune (dFortune_e), reset daily.
       catalog:
         pos: 0x841A
         size: 0x21A
@@ -232,6 +427,77 @@ types:
         type: u1
         repeat: expr
         repeat-expr: 4
+      bank_stamp:
+        pos: 0x8638
+        size: 8
+        doc: dTimeStamp_c, the bank account's anniversary.
+      fortune_week:
+        pos: 0x8640
+        size: 8
+        doc: dTimeStamp_c, the fortune teller's last week.
+      days_away:
+        pos: 0x8648
+        type: s4
+        doc: Days since the player last played.
+      pending_interest:
+        pos: 0x864C
+        type: s4
+        doc: Interest not yet paid into the savings.
+      days_passed:
+        pos: 0x8650
+        type: s4
+        doc: Days counted in total.
+      pocket_flags:
+        pos: 0x865B
+        size: 15
+        doc: One per pocket (dPrivateData_c::mPocketFlags).
+      flags0:
+        pos: 0x866B
+        size: 20
+        doc: 160 player flags, bank 0 (the trainer's docs name many; bit 41 = reset flag).
+      flags1:
+        pos: 0x867F
+        size: 16
+        doc: 128 flags, bank 1 (what the player did today, such as talking to Pete or Gracie).
+      flags2:
+        pos: 0x868F
+        size: 16
+      flags3:
+        pos: 0x869F
+        size: 16
+      shop_vote:
+        pos: 0x86AF
+        type: u1
+        doc: The Nookington's vote.
+      shampoodle_visits:
+        pos: 0x86B0
+        type: u1
+        doc: Hair stylings at Shampoodle, up to 15.
+      cafe_visits:
+        pos: 0x86B1
+        type: u1
+        doc: Days with a coffee at The Roost, up to 15.
+      sable_talk_days:
+        pos: 0x86B2
+        type: u1
+      nook_purchases:
+        pos: 0x86B3
+        type: u1
+        doc: Up to 50.
+      resetti_visits:
+        pos: 0x86B4
+        type: u1
+      bridge_vote_x:
+        pos: 0x86BA
+        type: s1
+        doc: The block voted for the new bridge, -1 = none.
+      bridge_vote_y:
+        pos: 0x86BB
+        type: s1
+      building_vote:
+        pos: 0x86BC
+        type: u1
+        doc: 1 windmill, 2 lighthouse.
   pattern:
     doc: |
       0x880 bytes. 32x32 4-bit pixels stored four times (0x200 each, the game reads the first);
@@ -259,6 +525,42 @@ types:
         doc: One of 16 fixed palettes.
       - id: unknown_870
         size: 0x10
+  mail:
+    doc: |
+      dMail_c (0x390 bytes) at its true start. Player letters begin at player + 0x56EA; the
+      `letter` type below is anchored at 0x56E0, ten bytes early, which is why its text offsets
+      are ten larger than these.
+    seq:
+      - id: to_address
+        size: 0xC2
+        doc: dMailAddress_c, the addressee (a player id, a villager id or none, by the type byte at +0xC0).
+      - id: from_address
+        size: 0xC2
+        doc: dMailAddress_c, the sender.
+      - id: header
+        type: str
+        size: 0x42
+        doc: '"Dear <name>," with the name position in name_pos.'
+      - id: body
+        type: str
+        size: 0x182
+      - id: footer
+        type: str
+        size: 0x42
+      - id: name_pos
+        type: u1
+        doc: Where the recipient's name goes in the header.
+      - id: paper
+        type: u1
+        doc: Stationery index.
+      - id: status
+        type: u1
+        doc: Bits 4-0 status, bit 5 invite flag, bits 7-6 a small value.
+      - id: sender_kind
+        type: u1
+      - id: present
+        type: u2
+        doc: Attached item, 0xFFF1 = none.
   letter:
     seq:
       - id: unknown_000
@@ -317,17 +619,45 @@ types:
         size: 22
         repeat: expr
         repeat-expr: 10
-      - id: unknown_19b2
+      - id: species
         type: u1
+        doc: dAnimalTemplate_c::mSpecies.
       - id: birthday_month
         type: u1
       - id: birthday_day
         type: u1
-      - id: tail
-        size: 7
-        doc: Favourites, personality nibble, starter flag (as pack.bin carries them).
+      - id: room_layout
+        type: s1
+      - id: liked_style
+        type: s1
+        doc: Clothing / design style the villager likes.
+      - id: disliked_style
+        type: s1
+      - id: favourite_furniture_color
+        type: u1
+      - id: favourite_furniture_series
+        type: s1
+      - id: looks_and_tastes
+        type: u1
+        doc: Personality (high nibble) and the new/old/adult/kiddy furniture taste bits.
+      - id: starter_flags
+        type: u1
+        doc: Bit 7 set = a starter villager (as pack.bin carries them).
       - id: unknown_19bc
-        size: 0x8BC
+        size: 4
+      - id: worn_design
+        type: pattern
+        size: 0x880
+        doc: The pattern on the villager's shirt (dAnimal_c::mClothDesign).
+      - id: place_change_time
+        size: 8
+        doc: dTimeStamp_c, when the villager last changed place.
+      - id: version
+        type: s4
+      - id: id_land
+        type: land_id
+      - id: id_land_2
+        type: land_id
       - id: names_copy
         type: str
         size: 18
@@ -340,35 +670,105 @@ types:
         type: u1
         doc: 0 lazy, 1 jock, 2 cranky, 3 normal, 4 peppy, 5 snooty.
       - id: unknown_230b
-        size: 0xCEF
+        size: 1
+      - id: previous_land
+        type: land_id
+        doc: The town the villager lived in before (dLandID_c).
+      - id: unknown_2322
+        size: 2
+      - id: memories
+        type: animal_memory
+        size: 0x8C
+        repeat: expr
+        repeat-expr: 16
+        doc: What the villager remembers of each player (dAnimalMemory_c); friendship is signed.
+      - id: quest
+        size: 0x82
+        doc: dQuestVillagerWish_c, the villager's request.
+      - id: letter
+        type: mail
+        size: 0x390
+        doc: The letter the villager has ready (a dMail_c).
+      - id: event_state
+        size: 4
+        doc: dAnimalEventState_c.
       - id: current_shirt
         type: u2
         doc: What the villager is wearing (0x2FFA); default_shirt is only the pack default.
       - id: gifts
         type: u2
         repeat: expr
-        repeat-expr: 3
-        doc: Furniture gifted by players; 0xFFF1 = empty.
-      - id: unknown_3002
-        size: 2
+        repeat-expr: 4
+        doc: Furniture gifted by players (dAnimal_c::mNewItems); 0xFFF1 = empty.
       - id: current_wallpaper
         type: u2
       - id: current_flooring
         type: u2
-      - id: unknown_3008
-        size: 0x28
+      - id: held_item
+        type: u2
+        doc: What the villager carries.
+      - id: boxed_furniture_mask
+        type: u2
+      - id: town_tune
+        size: 16
+        doc: dSaveMelody_c, the tune the villager takes along when moving.
+      - id: spot
+        size: 0x14
+        doc: dAnimalSpot_c, where the villager stands in town (time, x, z, type, group).
       - id: state
         type: u1
         enum: villager_state
+        doc: |
+          Top bits of a u16: 0x80 moving out, 0x40 moving in, 0x20 quest started. The enum names the
+          two common combinations.
       - id: unknown_3031
-        size: 2
+        size: 1
+      - id: join_type
+        type: u1
+        doc: 4 when cleared.
       - id: unused_marker_1
         type: u1
-        doc: 3 together with unused_marker_2 = 4 marks a never-used slot.
+        doc: dAnimal_c::mDayPlace; 3 together with unused_marker_2 = 4 marks a never-used slot.
       - id: unused_marker_2
         type: u1
+        doc: dAnimal_c::mPlace, 4 (asleep) when cleared.
       - id: unknown_3035
         size: 0xB
+  animal_memory:
+    doc: dAnimalMemory_c (0x8C bytes), one villager's memory of one player.
+    seq:
+      - id: flags
+        size: 4
+      - id: last_talk_time
+        size: 8
+        doc: dTimeStamp_c.
+      - id: player
+        type: personal_id
+      - id: land
+        type: land_id
+      - id: talk_count
+        type: u2
+      - id: nickname
+        type: str
+        size: 18
+        doc: What the villager calls the player.
+      - id: greeting
+        type: str
+        size: 34
+      - id: present
+        type: u2
+      - id: last_clothes
+        type: u2
+        doc: The shirt the villager last commented on.
+      - id: friendship
+        type: s1
+        doc: -128 .. 127.
+      - id: impression
+        type: u1
+      - id: event_flags
+        type: u1
+      - id: padding
+        size: 1
   house:
     doc: |
       0x15C0 bytes. Six rooms: floor f is at f * 0x458 and holds two 16x16 halves 0x200 apart

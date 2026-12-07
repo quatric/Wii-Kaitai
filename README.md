@@ -227,6 +227,16 @@ NPC_Tool 0.4b, decompiled (birthday, the second name array, current shirt / wall
 flooring, gift slots, state byte). Parsed against a real US save from 2009: names,
 catchphrases, birthdays and personalities of all nine residents come out right.
 
+Extended against the cf-decomp project's headers (dPrivateData_c, dAnimal_c, dSaveTown_c,
+dMail_c): the player's debt, Nook points (now, lifetime, best), HRA record, birthday, Mii id,
+tan and shoe color, flag banks and counters; the villager's species, tastes, worn design, ten
+memories per player with friendship, letter, held item, spot and join/place bytes; the town
+flag, house look, perfect-town days, public works days, 64 town flags, the museum's donor
+nibbles and town tune; and the letters in their true dMail_c layout. The old `tan` (0x8416)
+was the shoe color and `hat` (0x8418) was the tan, so those two changed. The new offsets are
+checked by a test that writes a marker at each decomp offset into a blank save and reads it
+back through the compiled parser.
+
 ### `nw4r/rwav.ksy`, `nw4c/bxwav.ksy` — new, and they found three bugs
 
 The NintendoWare single-sample wave containers, across all three console
