@@ -168,8 +168,9 @@ instances:
     pos: 0x735C3
     size: 8
     doc: |
-      64 town flags (dSaveTown_c::mFlags), bit n is byte n / 8, bit 7 - n % 8 as the game's
-      isFlag() numbers them (most are unnamed in the decomp; public works set some).
+      64 town flags (dSaveTown_c::mFlags): flag n is byte n / 8, bit n % 8 counting from the
+      low bit, as dSaveTown_c::isFlag reads it. The ones the decomp names are in the
+      town_flag enum.
   public_works_days:
     pos: 0x735CB
     type: u1
@@ -454,17 +455,29 @@ types:
       flags0:
         pos: 0x866B
         size: 20
-        doc: 160 player flags, bank 0 (the trainer's docs name many; bit 41 = reset flag).
+        doc: |
+          160 player flags, bank 0. Flag n is byte n / 8, bit n % 8 from the low bit
+          (dPrivateData_c::isFlag0); the named ones are in enum private_flag0 (41 is the reset flag).
       flags1:
         pos: 0x867F
         size: 16
-        doc: 128 flags, bank 1 (what the player did today, such as talking to Pete or Gracie).
+        doc: 128 flags, bank 1 (what the player did today, such as talking to Pete or Gracie); see private_flag1.
       flags2:
         pos: 0x868F
         size: 16
+        doc: 128 flags, bank 2; none of them are named in the decomp.
       flags3:
         pos: 0x869F
         size: 16
+        doc: 128 flags, bank 3; none of them are named in the decomp.
+      songs:
+        pos: 0x861A
+        size: 10
+        doc: The K.K. songs the player has, 80 bits (dPrivateSongs_c), indexed like the catalog.
+      gyroids:
+        pos: 0x8624
+        size: 16
+        doc: The gyroids the player has collected, 128 bits (dPrivateGyroids_c).
       shop_vote:
         pos: 0x86AF
         type: u1
@@ -803,6 +816,183 @@ types:
         type: u4
         doc: Price trend 0-3.
 enums:
+  town_flag:
+    0x0: rover_greeted
+    0x1: turnips_spoiled
+    0x4: gulliver_awake
+    0x5: racco_appeared
+    0x7: build_windmill
+    0x8: build_lighthouse
+    0x9: build_fountain
+    0xa: public_works_funded
+    0xb: public_works_vote
+    0xc: lighthouse_built
+    0xd: windmill_built
+    0xe: reset_open
+    0x11: wisp_weeding
+    0x12: ufo_shot
+    0x13: ufo_shot_before
+    0x16: ufo_flown
+    0x17: gracie_in_shop
+    0x19: ufo_str_draw
+    0x1a: flag6_backup
+    0x1f: bus_net_event_done
+  private_flag0:
+    0x0: fund_explained
+    0x1: rover_greeted
+    0x2: bee_stung
+    0x3: joan_met
+    0x4: pete_met
+    0x5: harriet_met
+    0x6: harriet_makeover_told
+    0x7: harriet_makeover_done
+    0x8: nook_points_told
+    0x9: shop_vote_decided
+    0xa: shop_opened
+    0xb: house_renovating
+    0xc: house_tour
+    0xd: part_time_job
+    0xe: op_nook_greeted
+    0xf: tortimer_met
+    0x11: golden_can_received
+    0x12: joined_as_visitor
+    0x13: public_works_voted
+    0x14: redd_member
+    0x15: redd_referral_asked
+    0x16: redd_referral_paid
+    0x17: sable_talked
+    0x19: house_complete
+    0x1a: cafe_visit
+    0x1b: gracie_met
+    0x1c: hra_rated
+    0x1d: hra_no_letter
+    0x1e: hra_has_result
+    0x1f: lyle_met
+    0x20: katrina_met
+    0x21: gatekeeper_met
+    0x22: cafe_served
+    0x23: gracie_checked
+    0x24: gracie_perfect
+    0x25: kappn_met
+    0x26: bus_return_ridden
+    0x27: hra_joined
+    0x28: travelling
+    0x29: playing_unsaved
+    0x2a: hra_house_model
+    0x2b: hra_wide_house_model
+    0x2c: hra_two_story_model
+    0x2d: fishing_entered
+    0x2e: theater_seen
+    0x30: newcomer_done
+    0x31: job_changed
+    0x32: job_scolded
+    0x37: goddess_met
+    0x38: bridge_survey_heard
+    0x39: tower_survey_heard
+    0x46: card_reissue
+    0x47: lost_child_met
+    0x48: lost_child_returned
+    0x4a: lost_child_thanks
+    0x4d: kk_met
+    0x4e: auction_visited
+    0x4f: mom_first_letter
+    0x50: suntan
+    0x51: dug_gold_scoop
+    0x52: dug_gold_pachinko
+    0x53: balloon_gold_pachinko
+    0x54: blanca_met
+    0x57: dist_mail_pending
+    0x58: reset_count_dropped
+    0x59: resetti_sorry_1
+    0x5a: resetti_sorry_2
+    0x5b: resetti_sorry_3
+    0x5c: reset_center_shovel
+    0x5d: reset_center_visit2
+    0x5e: reset_center_visit3
+    0x5f: reset_center_visit4
+    0x60: reset_center_don_visit
+    0x61: don_met
+    0x62: wisp_met
+    0x63: wisp_lamp_lost_told
+    0x64: wisp_lamp_returned
+    0x65: wisp_summoned
+    0x66: fund_donated
+    0x67: bridge_thanked
+    0x68: fountain_thanked
+    0x69: tower_thanked
+    0x6a: lighthouse_rebuilt_thanked
+    0x6b: windmill_rebuilt_thanked
+    0x6d: shop_vote_result
+    0x6e: bug_off_entered
+    0x6f: kicks_swap_asked
+    0x70: city_visited
+    0x71: gyroid_asked
+    0x72: event_letter_held
+    0x73: able_bought
+    0x74: grace_bought
+    0x75: golden_net_given
+    0x76: golden_rod_given
+    0x77: redd_turned_away
+    0x78: drama_nook_heard
+    0x79: drama_mabel_heard
+    0x7a: drama_sable_heard
+    0x7b: drama_labelle_heard
+    0x7c: drama_gracie_heard
+    0x7d: drama_pelly_heard
+    0x7f: public_works_built
+    0x80: gracie_step_seen
+    0x81: house_flag_told
+    0x82: charm_told
+    0x83: redd_visited
+    0x85: kk_first_song
+    0x86: job_hello
+    0x87: job_hello_again
+    0x88: job_pockets_full
+  private_flag1:
+    0x1: harriet_styled
+    0x3: redd_visited
+    0x4: cafe_talked
+    0x8: mabel_talked
+    0x9: pete_talked
+    0xa: nook_visit_points
+    0xd: gracie_talked
+    0xe: gracie_checked
+    0xf: gracie_discount
+    0x10: saharah_asked
+    0x11: fishing_joined
+    0x12: fishing_talked_before_start
+    0x13: fishing_result_heard
+    0x1b: gracie_checked_here
+    0x1c: cafe_pelly_talked
+    0x1d: cafe_phyllis_talked
+    0x1e: cafe_kappn_talked
+    0x20: cafe_resetti_talked
+    0x21: cafe_don_talked
+    0x27: nook_point_present
+    0x29: shoes_shined
+    0x2a: fountain_axe
+    0x30: kk_talked
+    0x31: kk_requested
+    0x32: lost_child_pending
+    0x33: lost_mother_met
+    0x34: kk_song_given
+    0x35: bug_off_joined
+    0x36: bug_off_talked_before_start
+    0x37: bug_off_result_heard
+    0x38: bug_off_judged
+    0x39: wendell_fed
+    0x3a: wendell_design
+    0x3b: wendell_dist_design
+    0x3c: wisp_found
+    0x3d: gulliver_met
+    0x40: phineas_prize
+    0x44: wendell_dist_offered
+    0x45: birthday_greeted
+    0x48: redd_bought_1
+    0x49: redd_bought_2
+    0x4a: redd_bought_3
+    0x4b: cafe_served
+    0x4c: cafe_valentine
   villager_state:
     0x00: living
     0x80: frozen
