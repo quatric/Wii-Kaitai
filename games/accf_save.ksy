@@ -279,6 +279,113 @@ instances:
     size: 0x200
     type: tourney
     doc: dEvFishing_c, the fishing tourney standings (size in tenths of an inch + fish).
+  activity:
+    pos: 0x5EC64
+    size: 0x18
+    type: activity
+    doc: dSvActivity_c, this town's jinx and the day's jinx results.
+  model_room:
+    pos: 0x636F0
+    size: 0x54C
+    type: model_room
+    doc: dSvMdlRm_c, the HRA's model room of the month.
+  auction:
+    pos: 0x63C40
+    size: 0x488
+    type: auction
+    doc: dSvAuc_c, the auction house.
+  villager_move:
+    pos: 0x640C8
+    size: 0x2674
+    type: villager_move
+    doc: dSvVillagerMove::Info_c, this town's news for its friends. The same record is what a WiiConnect24 town message carries after the four player ids.
+  npc_spot_a:
+    pos: 0x6673C
+    size: 5
+    type: npc_spot_a
+  npc_spot_b:
+    pos: 0x66741
+    size: 4
+    type: npc_spot_b
+  harvest_spot:
+    pos: 0x66745
+    size: 4
+    type: harvest_spot
+  other_towns:
+    pos: 0x6674A
+    size: 0x106
+    type: other_town
+    repeat: expr
+    repeat-expr: 4
+    doc: dSaveOtherTown_c, the friends' towns this town knows about.
+  notice_board:
+    pos: 0x66B62
+    size: 0x1810
+    type: notice_board
+    doc: dNoticeBoard_c, the bulletin board.
+  snowmen:
+    pos: 0x683E0
+    size: 8
+    type: snowman
+    repeat: expr
+    repeat-expr: 3
+    doc: dSvDateEvent::Event_c, the town's snowmen (d_a_snowman).
+  daily_date:
+    pos: 0x683F8
+    type: ymd
+    doc: dSvDaily::Daily_c mDate.
+  daily_value:
+    pos: 0x683FC
+    type: u1
+    doc: dSvDaily::Daily_c mValue.
+  friend_player:
+    pos: 0x72CC2
+    type: personal_id
+    doc: A random player of a friend town (d_wifi receiveTown), also Gracie's fashionista.
+  gulliver_helper:
+    pos: 0x72CEE
+    type: personal_id
+    doc: The player who brought Gulliver his spaceship part; cleared by clearTown.
+  town_list:
+    pos: 0x72D1A
+    size: 0x18
+    type: town_list_entry
+    repeat: expr
+    repeat-expr: 8
+    doc: dSvTownList::List_c, other towns and their jinxes.
+  star_signs:
+    pos: 0x72E0A
+    size: 0x6E
+    type: star_sign
+    repeat: expr
+    repeat-expr: 16
+    doc: dSvStarSign::List_c, the town's constellations.
+  star_signs_new:
+    pos: 0x734EA
+    type: u2
+    repeat: expr
+    repeat-expr: 4
+    doc: Per player, a bit for each constellation (1 << index) not seen yet.
+  town_host:
+    pos: 0x734F2
+    size: 0x2E
+    doc: dPrivateHost_c, copied to and from the player's mHost (a visit with another player). Layout unmapped.
+  item_version:
+    pos: 0x73520
+    type: u2
+    doc: dItem::BITM version, checked by isExtraGood.
+  save_time:
+    pos: 0x73522
+    type: u8
+    doc: dTimeStamp_c, the time of the last save (prepareSave). Later than now means the clock went back.
+  daily_rand:
+    pos: 0x735AE
+    type: u1
+    doc: dSvDailyRand::Rand_c, a value 0..3 chosen daily; 4 = none yet.
+  item_rarity_order:
+    pos: 0x735AF
+    size: 8
+    doc: dItem::dSaveItemRarity_c mOrder.
   extended_crc:
     pos: 0x73600
     type: u4
@@ -432,6 +539,291 @@ types:
         repeat-expr: 2
       - id: tail
         size: 8
+  jinx:
+    doc: dSaveJinx_c (2 bytes).
+    seq:
+      - id: kind
+        type: b4
+        doc: dJinxCondition_e.
+      - id: outcome
+        type: b4
+        doc: dJinxOutcome_e.
+      - id: value
+        type: u1
+        doc: A count for the weeding and flower conditions, or the bug or fish id.
+  activity_result:
+    seq:
+      - id: outcomes
+        type: u2
+        doc: A bit per dJinxOutcome_e.
+      - id: friendship_players
+        type: u1
+        doc: A bit per player.
+      - id: money_players
+        type: u1
+  activity:
+    doc: dSvActivity_c (0x18 bytes).
+    seq:
+      - id: drop_date
+        type: ymd
+        doc: When the drop-items outcome came true; lasts a week.
+      - id: jinx_year
+        type: s4
+        doc: The jinx's year; -1 = none.
+      - id: pending
+        type: activity_result
+        doc: Fulfilled before today's day change ran.
+      - id: today
+        type: activity_result
+        doc: Applied by the next day change.
+      - id: active
+        type: u2
+        doc: Outcomes in effect, a bit per dJinxOutcome_e.
+      - id: town_jinx
+        type: jinx
+      - id: jinx_month
+        type: u1
+      - id: money_players
+        type: u1
+        doc: Players for whom the money outcome is in effect.
+      - id: pad
+        size: 2
+  model_room:
+    doc: dSvMdlRm_c (0x54C bytes). The first 0x458 bytes are the room itself and are not mapped here.
+    seq:
+      - id: room
+        size: 0x458
+      - id: player
+        type: personal_id
+      - id: animal
+        type: anm_personal_id
+      - id: score
+        type: s4
+      - id: room_type
+        type: u1
+        doc: 1 villager room; for player rooms 1 or 2 for the side rooms, otherwise the house size.
+      - id: theme
+        type: u1
+      - id: flags
+        type: u1
+        doc: MODEL_ROOM_*.
+      - id: pad
+        size: 1
+  auction_item:
+    doc: dSvAucItem_c (0x78 bytes).
+    seq:
+      - id: item
+        type: u2
+      - id: sold
+        type: s1
+      - id: sent_results
+        type: s1
+        doc: A bit per player.
+      - id: seller
+        type: personal_id
+      - id: min_price
+        type: s4
+      - id: bids
+        type: s4
+        repeat: expr
+        repeat-expr: 4
+      - id: high_bid
+        type: s4
+      - id: high_bidder
+        type: personal_id
+      - id: day
+        type: u2
+        doc: getToday() when it was listed.
+      - id: pad
+        size: 2
+  auction:
+    doc: dSvAuc_c (0x488 bytes).
+    seq:
+      - id: items
+        type: auction_item
+        repeat: expr
+        repeat-expr: 9
+      - id: senders
+        type: u8
+        repeat: expr
+        repeat-expr: 9
+        doc: The WiiConnect24 id of the sender of a listing from another town.
+      - id: day
+        type: s4
+      - id: day_type
+        type: u1
+      - id: pad
+        size: 3
+  villager_move:
+    doc: dSvVillagerMove::Info_c (0x2674 bytes).
+    seq:
+      - id: version
+        type: u1
+        doc: VILLAGER_MOVE_VERSION; a received one must match.
+      - id: flags
+        type: u1
+        doc: The parts the receiver takes over.
+      - id: outfit
+        size: 0xC
+        doc: dOutfit_c.
+      - id: player_bits
+        type: u1
+      - id: catherine_player
+        type: s1
+        doc: -1 = none.
+      - id: catherine_category
+        type: s1
+      - id: catherine_sub
+        type: s1
+      - id: player_category
+        type: s1
+        repeat: expr
+        repeat-expr: 4
+      - id: player_sub
+        type: s1
+        repeat: expr
+        repeat-expr: 4
+      - id: player_value
+        type: u1
+        repeat: expr
+        repeat-expr: 4
+      - id: other_town
+        size: 0x106
+        type: other_town
+        doc: This town as another town sees it.
+      - id: jinx
+        type: jinx
+      - id: public_works_days
+        type: u1
+        doc: Days left to tell about the newest public work.
+      - id: pad
+        size: 1
+      - id: model_room_candidate
+        size: 0x54C
+        type: model_room
+        doc: The HRA's next model room (dHR::selectModelRooms).
+      - id: dl_item
+        size: 0x2000
+        doc: dSaveDLItem_c, a downloadable item the receiver may take over. The last 4 bytes are its checksum.
+  other_town:
+    doc: dSaveOtherTown_c (0x106 bytes; struct copies skip the byte at 0x105).
+    seq:
+      - id: land
+        type: land_id
+      - id: player
+        type: personal_id
+      - id: villager
+        type: anm_personal_id
+        doc: One of its villagers.
+      - id: impression
+        type: u1
+        doc: Below 0x31, shown as STR_Impress + 1.
+      - id: assessment
+        type: u1
+        doc: The town assessment; 4 after init.
+      - id: bits
+        type: u1
+        doc: Declared MSB first - bit 7 valid, bits 6-5 shop stage, bit 4 bridge, 3 fountain, 2 windmill, 1 lighthouse.
+      - id: pad
+        size: 1
+  notice:
+    doc: dNoticeData_c (0x19A bytes).
+    seq:
+      - id: sender
+        type: str
+        size: 18
+      - id: text
+        type: str
+        size: 0x182
+      - id: date
+        type: ymd
+      - id: flags
+        type: u2
+        doc: 1 valid, 2 << player read by that player, 0x20 unknown.
+  notice_board:
+    doc: dNoticeBoard_c (0x1810 bytes).
+    seq:
+      - id: time
+        type: u8
+        doc: dTimeStamp_c.
+      - id: notices
+        type: notice
+        repeat: expr
+        repeat-expr: 15
+      - id: head
+        type: u1
+      - id: pad
+        size: 1
+  snowman:
+    doc: dSvDateEvent::Event_c.
+    seq:
+      - id: date
+        type: ymd
+      - id: scale1
+        type: u1
+        doc: (scale - 0.5) clamped to 0..0.75, as 0..255.
+      - id: scale2
+        type: u1
+      - id: valid
+        type: u1
+      - id: pad
+        size: 1
+  town_list_entry:
+    doc: dSvTownList::Entry_c.
+    seq:
+      - id: land
+        type: land_id
+      - id: jinx
+        type: jinx
+  star_sign:
+    doc: dSvStarSign::Sign_c (0x6E bytes).
+    seq:
+      - id: owner
+        type: personal_id
+      - id: lines
+        type: u2
+        repeat: expr
+        repeat-expr: 16
+        doc: Constellation segments; the decomp's SIGN_LINE_NONE marks an unused one.
+      - id: name
+        type: str
+        size: 34
+  npc_spot_a:
+    doc: dSvNpcPos::KindPos_c.
+    seq:
+      - id: unit_x
+        type: u1
+      - id: unit_z
+        type: u1
+      - id: kind
+        type: u1
+      - id: flag
+        type: u1
+      - id: valid
+        type: u1
+  npc_spot_b:
+    doc: dSvNpcPos::Pos_c.
+    seq:
+      - id: unit_x
+        type: u1
+      - id: unit_z
+        type: u1
+      - id: valid
+        type: u1
+      - id: flag
+        type: u1
+  harvest_spot:
+    doc: dSvNpcPos::SidePos_c, the Harvest Festival spot.
+    seq:
+      - id: unit_x
+        type: u1
+      - id: unit_z
+        type: u1
+      - id: flags
+        type: u1
+        doc: Declared MSB first - bit 7 event flag, bit 6 valid.
+      - id: side
+        type: u1
   map_pos:
     seq:
       - id: x
