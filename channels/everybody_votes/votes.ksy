@@ -331,11 +331,13 @@ types:
         type: u4
   worldwide_result_detailed_table:
     seq:
-      - id: unknown
+      - id: unused
         type: u4
         doc: |
-          First of five values fed to UI setters; identity not confirmed.
-          0 in every file examined.
+          Unused. The channel copies it into its worldwide result object (and the
+          save, see evc_save.ksy) but has no code that reads it back; only the four
+          vote counts after it are read. 0 in every Nintendo and WiiLink file
+          examined.
       - id: male_voters_response_1_num
         type: u4
       - id: male_voters_response_2_num
