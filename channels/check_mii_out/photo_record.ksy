@@ -18,6 +18,15 @@ doc: |
   Nothing in the binary changes the decoding by tag, so the same parser is correct for
   all three.
 
+  All three tags share one cache in the channel, and so do PH and the msgboard tag MO.
+  The response, lookup and save routers (FUN_80076fd8, FUN_8007894c, FUN_80078d18) all
+  send TH and TR to the store at +0xA11A0, and PH and MO to the store at +0x2547C0.
+
+  WiiLink24 writes only thumbnail.ces (TH) and photo.ces (PH). It never writes
+  thumbnail2 (TR), so that request has no server-side counterpart there. Its WC24
+  con_task bundle also carries the contest thumbnail as thumbnail_<id>.tpl (RGB565) and
+  as a contest<n>.jpg attachment on the Message Board letters.
+
   The JPEG must carry an Exif header or the Wii does not render it. This describes the
   decrypted, decompressed payload. The outer "MC" container (HMAC-SHA1, AES-128-CBC, LZ10)
   is described in cmoc_header.ksy.
@@ -39,7 +48,9 @@ seq:
     doc: Non-zero makes the channel raise an error dialog.
   - id: reserved
     size: 16
-    doc: 12 zero bytes followed by FF FF FF FF at 0x1C.
+    doc: |
+      WiiLink24's PhotoHeader writes 8 zero bytes and then 8 bytes of FF (0x18-0x1F).
+      Other CMOC lists have only 4 bytes of FF at 0x1C.
   - id: sub_tag
     type: str
     size: 2

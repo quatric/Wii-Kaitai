@@ -67,11 +67,16 @@ seq:
   - id: entry_count
     type: u4
     doc: |
-      The contest Mii counter: how many Miis have been entered in this contest. Offset
-      0x30 comes from the WiiLink24 generator, not from the v512 binary. The v512 contest
-      detail handler (FUN_800783f0, routed from both CD 0x4344 and the C3 0x4333 tag) stores
-      records in a generic keyed cache, and the read of this field has not been located
-      there yet.
+      The number of Miis entered in this contest, as the server counts it (WiiLink24:
+      SELECT COUNT(*) FROM contest_miis). This is the sub-record's +0x10.
+
+      No client read of it has been found in v512. The channel copies the sub-record
+      verbatim into a 0x348-byte buffer (FUN_80078518). Its CD accessors read only
+      contest_id (+0x08, FUN_8007d810) and status (+0x0C, FUN_8007d168). The US message
+      file has no entry-count caption either. The only Mii counter on the contest screens
+      is the judging countdown, "N more Mii(s)" (miiContestTouhyouCount, message 0x1B8E,
+      FUN_80046cc4). It counts the three picks per vote on the console and is not read
+      from any file.
   - id: padding5
     type: u4
     repeat: expr

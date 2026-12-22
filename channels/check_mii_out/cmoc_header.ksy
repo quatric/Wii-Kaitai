@@ -33,7 +33,9 @@ doc: |
   read XC/XM/XX out of a file.
 
   Files carrying this header are wrapped in the "MC" container: 2-byte magic "MC",
-  a u2 version (both 0x0000 and 0x0001 appear as accepted literals in retail content),
+  a u2 version (0x0001 - the channel ships it as Basic/Net/keys.ver, "MC" 00 01, next
+  to enc.iv, enc.key and sign.key in content index 4; an earlier reading of a second
+  "MC 00 00" literal was the zero fill after that file),
   a 20-byte HMAC-SHA1 over the ciphertext, then AES-128-CBC over LZ10-compressed data.
 seq:
   - id: tag
