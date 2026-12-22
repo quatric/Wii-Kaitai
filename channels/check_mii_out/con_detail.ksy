@@ -66,6 +66,12 @@ seq:
     type: u2
   - id: entry_count
     type: u4
+    doc: |
+      The contest Mii counter: how many Miis have been entered in this contest. Offset
+      0x30 comes from the WiiLink24 generator, not from the v512 binary. The v512 contest
+      detail handler (FUN_800783f0, routed from both CD 0x4344 and the C3 0x4333 tag) stores
+      records in a generic keyed cache, and the read of this field has not been located
+      there yet.
   - id: padding5
     type: u4
     repeat: expr
