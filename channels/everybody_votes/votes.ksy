@@ -334,8 +334,9 @@ types:
       One country of the worldwide result. In Nintendo's files the four counts are
       votes for each response, then predictions for each response: across the
       countries they sum to the worldwide result's male + female votes and to its
-      predictions. WiiLink writes male votes, then female votes, into the same
-      slots.
+      predictions. WiiLink's server writes male votes, then female votes, into
+      the same slots and no predictions, so a Wii reads WiiLink's men as the
+      country's votes and its women as the country's predictions.
     seq:
       - id: unused
         type: u4
