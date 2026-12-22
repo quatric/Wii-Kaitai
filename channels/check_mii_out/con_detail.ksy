@@ -70,7 +70,10 @@ seq:
       The number of Miis entered in this contest, as the server counts it (WiiLink24:
       SELECT COUNT(*) FROM contest_miis). This is the sub-record's +0x10.
 
-      No client read of it has been found in v512. The channel copies the sub-record
+      No client read of it has been found in v512. Every instruction that loads 0x4344
+      was checked: they are the CD request builders (FUN_8006fa64, FUN_8007045c,
+      FUN_800704ec, FUN_80070134), the record constructor, the URL switch, the routers,
+      and the unrelated RFL "RNCD" magic. The channel copies the sub-record
       verbatim into a 0x348-byte buffer (FUN_80078518). Its CD accessors read only
       contest_id (+0x08, FUN_8007d810) and status (+0x0C, FUN_8007d168). The US message
       file has no entry-count caption either. The only Mii counter on the contest screens

@@ -98,6 +98,15 @@ enums:
     0x434e: cn_contest
     0x4343: cc_contest_artisan
     0x5448: th_thumbnail
+    0x5452:
+      id: tr_thumbnail2
+      doc: Routed with TH, but no v512 code ever requests it.
+    0x4d4f:
+      id: mo_msgboard
+      doc: Routed with PH, but no v512 code ever requests it.
+    0x4333:
+      id: c3_unknown
+      doc: Routed with CD. Never requested and never built in v512; its meaning is unknown.
     0x504e: pn_mii_pair_number
     0x494c: il_special_list
     0x4e49: ni_number_info

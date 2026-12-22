@@ -18,17 +18,35 @@ doc: |
   Nothing in the binary changes the decoding by tag, so the same parser is correct for
   all three.
 
-  All three tags share one cache in the channel, and so do PH and the msgboard tag MO.
   The response, lookup and save routers (FUN_80076fd8, FUN_8007894c, FUN_80078d18) all
-  send TH and TR to the store at +0xA11A0, and PH and MO to the store at +0x2547C0.
+  send TH and TR to one store (+0xA11A0), and PH and the msgboard tag MO to another
+  (+0x2547C0).
 
-  WiiLink24 writes only thumbnail.ces (TH) and photo.ces (PH). It never writes
-  thumbnail2 (TR), so that request has no server-side counterpart there. Its WC24
-  con_task bundle also carries the contest thumbnail as thumbnail_<id>.tpl (RGB565) and
-  as a contest<n>.jpg attachment on the Message Board letters.
+  TR is never requested in v512. No instruction loads 0x5452 except the URL switch and
+  the three routers' comparisons, and no data table holds it. The thumbnail2 URL is
+  therefore unreachable. TH is requested by FUN_80070830 (from FUN_800d438c), and PH by
+  FUN_80070b20 (from FUN_8003e10c and FUN_8003e240).
 
-  The JPEG must carry an Exif header or the Wii does not render it. This describes the
-  decrypted, decompressed payload. The outer "MC" container (HMAC-SHA1, AES-128-CBC, LZ10)
+  Image requirements (v512):
+
+    TH  96 x 96 (0x60 x 0x60). FUN_800d438c checks the size and drops any other
+        image, then decodes into a 0x4800-byte 16-bit buffer.
+    PH  512 x 384 (0x200 x 0x180). FUN_8001abf0 checks the size, then decodes into
+        0x60000 bytes.
+
+  Both decode through FUN_802ce8d8 / FUN_802cea64 in main-image mode (last argument 0),
+  so no Exif segment is needed. Mode 1, which these calls do not use, decodes the
+  image embedded in an Exif APP1 segment instead (FUN_802d221c). The main-image path
+  skips APP0-APP15 and COM, accepts DQT/DHT/DRI, and requires SOF0. Baseline JPEG
+  works, and progressive JPEG is rejected (FUN_802d0d08 returns -0x10).
+  WiiLink24 notes that the JPEG "must carry an Exif header"; that is not required by
+  these decoders and may apply only to the Message Board attachments.
+
+  WiiLink24 writes only thumbnail.ces (TH) and photo.ces (PH). Its WC24 con_task bundle
+  also carries the contest thumbnail as thumbnail_<id>.tpl (RGB565) and as a
+  contest<n>.jpg attachment on the Message Board letters.
+
+  This describes the decrypted, decompressed payload. The outer "MC" container (HMAC-SHA1, AES-128-CBC, LZ10)
   is described in cmoc_header.ksy.
 seq:
   - id: tag
@@ -66,4 +84,6 @@ seq:
     size: 24
   - id: jpeg
     size: sub_record_size - 32
-    doc: Raw JPEG data, starting at 0x40. Must contain an Exif header.
+    doc: |
+      Raw baseline JPEG, starting at 0x40 (the channel takes the cached sub-record
+      pointer + 0x20, FUN_800d4520). 96 x 96 for TH, 512 x 384 for PH.
