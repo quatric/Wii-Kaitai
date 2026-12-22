@@ -8,8 +8,9 @@ doc: |
   channel's pack decoder. All three share this layout; unused tables have count 0.
 
   On the wire the pack is wrapped: 0x40 zero bytes, an RSA signature up to 0x140,
-  then the compressed pack. Nintendo's files use LZ10 (first byte 0x10), WiiLink's
-  use LZ11 (0x11). This spec describes the decompressed data.
+  then the compressed pack. Nintendo's files use LZ10 (first byte 0x10); WiiLink's
+  server holds both LZ11 (0x11) and LZ10 files. This spec describes the
+  decompressed data.
 
   Field names in capitals below (GENRE_CD0 and so on) are the originals, taken from
   the voting.bin decoder script in the channel's Wii Menu icon (arc/icon.cs).

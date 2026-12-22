@@ -5,6 +5,9 @@ meta:
   endian: be
 doc: |
   Everybody Votes Channel first_data.bin format.
+  On the server the data sits after a 0x140 byte wrapper and is LZ10 or LZ11
+  compressed. WiiLink's wrapper is zeros up to its signature; Nintendo's begins
+  "WC24" followed by the u4 1. This spec describes the decompressed data.
   Validations: filesize field must equal actual length; size >= 0x17 and < 0x801.
   CRC32 is standard reflected CRC32 computed over 0x0C to end.
 seq:
@@ -40,10 +43,12 @@ types:
     seq:
       - id: country_code
         type: u1
+        enum: country_code
       - id: language_number
         type: u1
       - id: languages
         type: u1
+        enum: language_code
         repeat: expr
         repeat-expr: 4
 enums:
