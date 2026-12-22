@@ -330,6 +330,12 @@ types:
       - id: starting_worldwide_detailed_table_number
         type: u4
   worldwide_result_detailed_table:
+    doc: |
+      One country of the worldwide result. In Nintendo's files the four counts are
+      votes for each response, then predictions for each response: across the
+      countries they sum to the worldwide result's male + female votes and to its
+      predictions. WiiLink writes male votes, then female votes, into the same
+      slots.
     seq:
       - id: unused
         type: u4
@@ -338,13 +344,13 @@ types:
           save, see evc_save.ksy) but has no code that reads it back; only the four
           vote counts after it are read. 0 in every Nintendo and WiiLink file
           examined.
-      - id: male_voters_response_1_num
+      - id: voters_response_1_num
         type: u4
-      - id: male_voters_response_2_num
+      - id: voters_response_2_num
         type: u4
-      - id: female_voters_response_1_num
+      - id: predictors_response_1_num
         type: u4
-      - id: female_voters_response_2_num
+      - id: predictors_response_2_num
         type: u4
       - id: flag
         type: u1

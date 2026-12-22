@@ -269,6 +269,9 @@ types:
         type: u4
       - id: num_countries
         type: u1
+        doc: |
+          The four per-country arrays below are votes and predictions from
+          Nintendo, but male and female votes from WiiLink. See votes.ksy.
       - id: animation_shown
         type: u1
       - id: publicity_flag
@@ -280,19 +283,19 @@ types:
         repeat: expr
         repeat-expr: 128
         doc: Never read back by the channel.
-      - id: male_response_1
+      - id: voters_response_1
         type: u4
         repeat: expr
         repeat-expr: 128
-      - id: male_response_2
+      - id: voters_response_2
         type: u4
         repeat: expr
         repeat-expr: 128
-      - id: female_response_1
+      - id: predictors_response_1
         type: u4
         repeat: expr
         repeat-expr: 128
-      - id: female_response_2
+      - id: predictors_response_2
         type: u4
         repeat: expr
         repeat-expr: 128
