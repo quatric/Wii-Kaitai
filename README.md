@@ -43,3 +43,7 @@ Copyright (c) 2026 quatric.
 
 Contact: [quatricsoftware@gmail.com](mailto:quatricsoftware@gmail.com) (no support provided) ·
 [Discord](https://discord.gg/GDsUqK498S)
+
+---
+
+More open-source projects from [quatric software](https://quatricsoftware.com/).
